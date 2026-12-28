@@ -1,0 +1,10 @@
+{
+  "name": "CRIME SCENE — Enquêtes",
+  "short_name": "CRIME SCENE",
+  "description": "Jeu d'enquêtes criminelles interactives.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#090d14",
+  "theme_color": "#090d14",
+  "lang": "fr"
+}

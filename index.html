@@ -1,0 +1,69 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090d14"><link rel="manifest" href="./manifest.json"><title>CRIME SCENE</title>
+<style>
+body{margin:0;background:#090d14;color:#edf3fa;font:15px/1.5 system-ui,sans-serif}main{max-width:620px;margin:auto;padding:16px}
+h1{letter-spacing:.12em;font-size:22px}h2{font-size:17px;margin:22px 0 8px}
+.card{background:#111925;border:1px solid #263548;border-radius:12px;padding:12px;margin:8px 0}p{margin:4px 0;color:#b5c2d3}
+button,input,select{font:inherit;padding:11px;border-radius:9px;border:1px solid #34485e;background:#1b2b3d;color:#edf3fa;width:100%;box-sizing:border-box;margin:5px 0}
+button.on,button.go{background:#48a8ff;color:#06111b;font-weight:700}button:disabled{opacity:.4}
+#timer{position:sticky;top:0;background:#090d14;color:#e5b969;font-size:24px;font-weight:800;padding:6px 0}#err{color:#ff8d96}[hidden]{display:none}
+</style></head><body><main>
+<h1>CRIME SCENE</h1><div id="err" role="alert"></div>
+<section id="home"><p>Enquête multijoueur, 2 à 6 joueurs, chacun sur son téléphone.</p>
+<input id="name" maxlength="16" placeholder="Ton pseudo">
+<select id="mode"><option value="coop">Coopération</option><option value="versus">Compétition</option></select>
+<button class="go" id="create">Créer une salle</button>
+<input id="code" maxlength="5" placeholder="Code de la salle"><button id="join">Rejoindre</button></section>
+<section id="room" hidden><div id="timer"></div><div id="view"></div>
+<form id="talk"><h2>Discussion</h2><div id="chat" class="card"></div><input id="msg" maxlength="200" placeholder="Ton message"><button>Envoyer</button></form></section>
+</main><script>
+const $=id=>document.getElementById(id),esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let ws,state,code,creating,end,suspect,proofs=[],dead=false;
+let token;try{token=sessionStorage.t||(sessionStorage.t=crypto.randomUUID())}catch{token=crypto.randomUUID()}
+const send=o=>ws?.readyState===1&&ws.send(JSON.stringify(o));
+function connect(){
+ ws=new WebSocket(location.origin.replace('http','ws')+'/ws?code='+code);
+ ws.onopen=()=>send({type:'join',token,name:$('name').value,mode:$('mode').value,create:creating});
+ ws.onmessage=e=>{const d=JSON.parse(e.data);if(d.error){$('err').textContent=d.error;if(!state){dead=true;ws.close()}return}
+  $('err').textContent='';state=d;creating=false;end=Date.now()+d.left;$('home').hidden=true;$('room').hidden=false;render()};
+ ws.onclose=()=>{if(state&&!dead){$('err').textContent='Connexion perdue, reconnexion…';setTimeout(connect,2000)}};
+}
+function enter(create){
+ if(!$('name').value.trim())return $('err').textContent='Choisis un pseudo.';
+ creating=create;dead=false;
+ code=create?Array.from(crypto.getRandomValues(new Uint8Array(5)),n=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[n%24]).join(''):$('code').value.trim().toUpperCase();
+ if(code.length!==5)return $('err').textContent='Le code contient 5 lettres.';
+ connect();
+}
+$('create').onclick=()=>enter(true);$('join').onclick=()=>enter(false);
+$('code').value=new URLSearchParams(location.search).get('salle')||'';
+$('talk').onsubmit=e=>{e.preventDefault();send({type:'chat',text:$('msg').value});$('msg').value=''};
+const btn=(a,v,t,on,off)=>`<button type="button" class="${on?'on':''}" data-a="${a}" data-v="${v}" ${off?'disabled':''}>${t}</button>`;
+function render(){
+ const s=state;let h='';
+ $('talk').hidden=s.phase==='lobby';
+ $('chat').innerHTML=s.chat.map(([n,t])=>`<p><b>${esc(n)}</b> : ${esc(t)}</p>`).join('')||'<p>Comparez vos indices ici ou à voix haute.</p>';
+ if(s.phase==='lobby'){
+  h=`<h2>Salle ${code}</h2>${btn('invite','','Copier le lien d’invitation')}<div class="card">${s.players.map(p=>`<p>${esc(p.name)}</p>`).join('')}</div>`+(s.host?btn('start','','Lancer l’enquête',true,s.players.length<2):'<p>En attente de l’hôte.</p>');
+ }else if(s.phase==='play'){
+  h=`<h2>Le silence du 402</h2><p>Marc Delcourt, directeur de l’hôtel Varenne, est retrouvé mort dans la chambre 402, verrou fermé de l’intérieur. Décès entre 21 h 30 et 22 h.</p><h2>Indices</h2><p>Chacun n’en détient qu’une partie.</p>`+
+  s.clues.map(c=>`<div class="card"><b>${c.title}</b><p>${c.text}</p>${c.shared?'<p>Partagé avec l’équipe</p>':btn('share',c.i,'Partager')}</div>`).join('')+
+  '<h2>Suspects</h2>'+s.suspects.map(x=>`<div class="card"><b>${x.name}</b><p>${x.role}</p>${x.alibi?`<p>« ${x.alibi} »</p>`:btn('ask',x.id,'Interroger')}${x.confront?`<p>« ${x.confront} »</p>`:x.alibi?btn('confront',x.id,x.canConfront?'Confronter à la preuve':'Confrontation : il manque une preuve partagée',false,!x.canConfront):''}</div>`).join('')+
+  '<h2>Accusation</h2>'+(s.voted?'<p>Vote enregistré. En attente des autres.</p>':s.suspects.map(x=>btn('suspect',x.id,x.name,suspect===x.id)).join('')+'<p>Choisis deux preuves :</p>'+s.clues.map(c=>btn('proof',c.i,c.title,proofs.includes(c.i))).join('')+btn('vote','','Voter (définitif)',true,!suspect||proofs.length!==2));
+ }else{
+  const r=s.results;
+  h=`<h2>Coupable : Émile Garnier</h2>${r.team?`<div class="card"><b>${r.team.correct?'Affaire résolue':'L’équipe n’a pas trouvé'}</b><p>Score d’équipe : ${r.team.points}</p></div>`:''}<div class="card">${r.list.map(p=>`<p>${esc(p.name)} : ${p.points} points${p.vote?'':' (pas de vote)'}</p>`).join('')}</div><p>Avec le passe de son trousseau, Émile entre à 21 h 42. Il referme le verrou depuis le couloir avec son cordon tire-câble, puis sort par l’arrière à 21 h 54. Claire et Sarah ont menti sur leur visite, faite avant le meurtre.</p>${btn('again','','Nouvelle salle')}`;
+ }
+ $('view').innerHTML=h;
+}
+$('view').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;const {a,v}=b.dataset;
+ if(a==='invite'){const u=location.origin+'/?salle='+code;navigator.clipboard.writeText(u).then(()=>b.textContent='Lien copié',()=>b.textContent=u)}
+ else if(a==='start')send({type:a});
+ else if(a==='share')send({type:a,clue:+v});
+ else if(a==='ask'||a==='confront')send({type:'ask',who:v,confront:a==='confront'});
+ else if(a==='vote')send({type:a,suspect,proofs});
+ else if(a==='again')location.href='/';
+ else{if(a==='suspect')suspect=v;else proofs=proofs.includes(+v)?proofs.filter(i=>i!==+v):[...proofs,+v].slice(-2);render()}
+};
+setInterval(()=>{if(state?.phase!=='play')return $('timer').textContent='';const n=Math.max(0,Math.ceil((end-Date.now())/1000));$('timer').textContent=Math.floor(n/60)+':'+String(n%60).padStart(2,'0')},500);
+</script></body></html>

@@ -17,6 +17,9 @@ nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:4px;padding:6px 6px 
 *{box-sizing:border-box}html,body{overflow-x:hidden}
 nav button{flex:1;min-width:0;font-size:11px;letter-spacing:0;overflow:hidden}
 .art{display:block;width:100%;border-radius:10px}.places{display:grid;grid-template-columns:1fr 1fr;gap:8px}.places figure{margin:0;font-size:13px;text-align:center}
+input,select{font-size:16px}
+#top{position:sticky;top:0;z-index:5;background:#07090f;padding-top:env(safe-area-inset-top)}
+#timer{position:static}nav{position:static;padding:4px 0 6px}main{padding-bottom:40px}
 </style></head><body><main>
 <div class="tape"></div><h1>Crime Scene</h1><div class="tape"></div><div id="err" role="alert"></div>
 <section id="home"><p>Enquête multijoueur, 2 à 6 joueurs, chacun sur son téléphone.</p>
@@ -25,8 +28,8 @@ nav button{flex:1;min-width:0;font-size:11px;letter-spacing:0;overflow:hidden}
 <select id="vis"><option value="">Partie privée (avec code ou lien)</option><option value="1">Partie ouverte à tous</option></select>
 <button class="go" id="create">Créer une salle</button>
 <input id="code" maxlength="5" placeholder="Code de la salle"><button id="join">Rejoindre</button><h2>Parties ouvertes</h2><div id="list"></div></section>
-<section id="room" hidden><div id="timer"></div><div id="view"></div>
-<form id="talk"><h2>Radio de l’équipe</h2><div id="chat" class="card"></div><input id="msg" maxlength="200" placeholder="Ton message"><button>Envoyer</button></form><nav id="nav" hidden></nav></section>
+<section id="room" hidden><div id="top"><div id="timer"></div><nav id="nav" hidden></nav></div><div id="view"></div>
+<form id="talk"><h2>Radio de l’équipe</h2><div id="chat" class="card"></div><input id="msg" maxlength="200" placeholder="Ton message"><button>Envoyer</button></form></section>
 </main><script>
 const $=id=>document.getElementById(id),esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let ws,state,code,creating,end,suspect,proofs=[],dead=false;
@@ -59,17 +62,6 @@ $('code').value=new URLSearchParams(location.search).get('salle')||'';
 $('talk').onsubmit=e=>{e.preventDefault();send({type:'chat',text:$('msg').value});$('msg').value=''};
 const btn=(a,v,t,on,off)=>`<button type="button" class="${on?'on':''}" data-a="${a}" data-v="${v}" ${off?'disabled':''}>${t}</button>`;
 let tab='scene',open=null,seen=0;
-// Énigme du coffre de la chambre 402 — validation automatique côté prototype.
-let safeSolved=false, safeAttempts=0, safeFeedback='';
-let shareSolvedClues=new Set(), sharePuzzleFeedback={}, sharePuzzleAttempts={};
-const SHARE_RIDDLES=[
- {title:'Le code du casier',q:'Un casier porte le numéro 18. Le code est le double de ce numéro, moins 5. Quel est le code ?',choices:['31','36','23'],correct:0},
- {title:'La trace sur le verre',q:'Sur quel objet une empreinte digitale est-elle généralement la plus facile à relever ?',choices:['Un tissu rugueux','Un verre lisse','Un mur en béton'],correct:1},
- {title:'La chronologie',q:'Une caméra enregistre un passage à 20 h 10. Le suivant a lieu 25 minutes plus tard. À quelle heure ?',choices:['20 h 25','20 h 35','20 h 45'],correct:1},
- {title:'Le témoin',q:'Deux témoins donnent la même version et un troisième la contredit. Que faut-il faire d’abord ?',choices:['Vérifier les versions avec une preuve indépendante','Accuser immédiatement le témoin différent','Ignorer les témoignages'],correct:0},
- {title:'Le message codé',q:'Dans un code, chaque lettre est remplacée par la suivante. Pour retrouver la lettre d’origine de « D », que faut-il faire ?',choices:['Reculer d’une lettre : C','Avancer d’une lettre : E','Reculer de deux lettres : B'],correct:0},
- {title:'Le détail manquant',q:'Sur une scène, on trouve une tasse, une soucoupe et une cuillère, mais aucune trace de boisson. Quelle conclusion est la plus prudente ?',choices:['Quelqu’un a forcément menti','La tasse a pu être déplacée ou nettoyée : il faut vérifier','Le meurtrier est le propriétaire de la tasse'],correct:1}
-];
 const PINS2=[[232,62],[68,188],[160,188],[160,232],[190,82],[264,44],[264,188]],PINS10=[[190,44],[140,44],[264,188],[232,80],[68,188],[160,188],[188,92],[280,44],[40,92],[264,232]];
 const LOOK={helene:['#6a2530','M18 48Q12 8 36 9T54 48L48 30Q36 16 24 30Z'],nadia:['#4a3b70','M20 40Q14 8 36 10T52 40L46 24H26Z'],hugo:['#6b4a1f','M21 28Q20 6 40 9T51 30Q40 16 21 28Z'],paul:['#33404f','M19 24H53V18Q36 4 19 18Z'],claire:['#5b2d4a','M18 46Q14 10 36 10T54 46L48 52Q52 22 36 22T24 52Z'],emile:['#1f4b6e','M22 26Q24 8 36 9T52 26L46 22H26Z'],sarah:['#2e5a48','M20 60Q10 8 36 10T52 60L46 30Q34 18 26 32Z']};
 const face=id=>`<svg viewBox="0 0 72 90" style="background:${LOOK[id][0]}" aria-hidden="true"><path d="M8 90Q10 62 36 60T64 90Z" fill="#0d121c"/><circle cx="36" cy="36" r="17" fill="#d9b99b"/><path d="${LOOK[id][1]}" fill="#221a16"/></svg>`;
@@ -88,21 +80,6 @@ const ART={
 'COUR':['#111a2c',o(132,18,9,'#f4e7b0')+r(0,62,160,28,'#3b4252')+r(24,20,4,48,'#222')+o(26,18,7,'#f2c230')+[58,70,79,93].map(x=>r(x,74,7,2,'#eee')+o(x+7,75,1.5,'#e8702a')).join('')+p('M110 62q4-30 20-20t18 20z','#2e5a48')]};
 const art=n=>`<svg class="art" viewBox="0 0 160 90" role="img" aria-label="${n}">${r(0,0,160,90,ART[n][0])}${r(0,76,160,14,'#0006')}${ART[n][1]}</svg>`;
 const roomOf=i=>{const [x,y]=(state.total>7?PINS10:PINS2)[i];return state.rooms[y<130?(x<210?0:1):(x<112?2:x<212?3:4)]};
-function safePuzzle(){
- const solved=safeSolved;
- return `<div class="card" style="border:1px solid #a77c2c">
- <span class="stamp">OBJET À EXAMINER</span><h2>COFFRE NUMÉRIQUE — CHAMBRE 402</h2>
- <p>Un petit coffre est dissimulé derrière le panneau de la table de nuit. Son clavier attend un code à trois chiffres.</p>
- <div class="paper card"><b>NOTE RETROUVÉE SUR LE BUREAU</b><p>« Le numéro de la chambre est aussi la clé. »</p></div>
- ${solved?`<p style="color:#8de0a9;font-weight:700">✓ COFFRE OUVERT — Code correct : 402</p>
- <div class="paper card"><span class="stamp">NOUVELLE PREUVE</span><h2>Le reçu froissé</h2><p>Un reçu d'intervention indique qu'une clé de maintenance a été utilisée à proximité de la chambre 402. Cette information doit être rapprochée du planning du personnel et des déplacements dans l'hôtel.</p></div>`:
- `<label for="safeCode">CODE À TROIS CHIFFRES</label>
- <input id="safeCode" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="•••" autocomplete="off">
- <button type="button" class="go" data-a="safe-check">Valider le code</button>
- <p id="safeFeedback" role="status" style="color:${safeFeedback.startsWith('Code incorrect')?'#ff8d96':'#f2c230'}">${safeFeedback||'Astuce : relis la note trouvée sur le bureau.'}</p>`}
- <p style="font-size:12px;opacity:.75">Tentatives : ${safeAttempts} · Le coffre se trouve dans la chambre 402.</p>
- </div>`;
-}
 function scene(s){
  const room=(x,y,w,ht,t)=>`<rect x="${x}" y="${y}" width="${w}" height="${ht}" fill="#16233a" stroke="#6f8fc0"/><svg x="${x+1}" y="${y+1}" width="${w-2}" height="${ht-2}" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice" opacity=".55">${r(0,0,160,90,ART[t][0])}${ART[t][1]}</svg><text x="${x+8}" y="${y+17}" fill="#fff" font-size="9" font-weight="700">${t}</text>`;
  const pins=(s.total>7?PINS10:PINS2).map(([x,y],i)=>{const c=s.clues.find(c=>c.i===i);return `<g class="pin" data-a="pin" data-v="${i}"><circle cx="${x}" cy="${y}" r="17" fill="${c?'#f2c230':'#39455c'}" stroke="${open===i?'#fff':'none'}" stroke-width="3"/><text x="${x}" y="${y+5}" text-anchor="middle" font-weight="700" fill="${c?'#111':'#aab'}">${c?i+1:'?'}</text></g>`}).join('');
@@ -110,22 +87,9 @@ function scene(s){
  return `<div class="card"><h2>${s.title}</h2><p>${s.intro}</p></div>
  <svg class="map" viewBox="0 0 320 260">${room(8,8,200,112,s.rooms[0])}${room(212,8,100,112,s.rooms[1])}${room(8,140,104,112,s.rooms[2])}${room(112,140,100,112,s.rooms[3])}${room(212,140,100,112,s.rooms[4])}
  <path d="M70 72l30-8 14 12-10 6 18 14-8 6-22-16-14 10z" fill="none" stroke="#efe9dc" stroke-dasharray="4 3"/>${pins}</svg>
- ${open===null?'<p>Touche un repère. Les « ? » sont chez tes coéquipiers : faites-les partager.</p>':open===0?art('CHAMBRE 402')+safePuzzle():(c?art(roomOf(open))+evidence(c):art(roomOf(open))+'<div class="card">Un coéquipier détient cette pièce.</div>')}<h2>Les lieux</h2><div class="places">${s.rooms.map(n=>`<figure>${art(n)}<figcaption>${n}</figcaption></figure>`).join('')}</div>`;
+ ${open===null?'<p>Touche un repère. Les « ? » sont chez tes coéquipiers : faites-les partager.</p>':(c?art(roomOf(open))+evidence(c):art(roomOf(open))+'<div class="card">Un coéquipier détient cette pièce.</div>')}<h2>Les lieux</h2><div class="places">${s.rooms.map(n=>`<figure>${art(n)}<figcaption>${n}</figcaption></figure>`).join('')}</div>`;
 }
-const evidence=c=>{
- const idx=Number(c.i),riddle=SHARE_RIDDLES[((idx%SHARE_RIDDLES.length)+SHARE_RIDDLES.length)%SHARE_RIDDLES.length];
- const solved=shareSolvedClues.has(idx),feedback=sharePuzzleFeedback[idx]||'';
- return `<div class="card paper"><span class="stamp">PIÈCE N° ${idx+1}</span><h2>${esc(c.title)}</h2><p>${esc(c.text)}</p>
- ${c.shared?'<b>✓ Versée au dossier commun</b>':solved?'<b style="color:#176b3a">✓ Réponse correcte — partage envoyé à l’équipe.</b>':`
- <div class="card" style="background:#17243a;color:#efe9dc;border:1px solid #a77c2c">
-  <span class="stamp">MINI-ÉNIGME OBLIGATOIRE AVANT PARTAGE</span>
-  <h2>${riddle.title}</h2><p>${riddle.q}</p>
-  ${riddle.choices.map((choice,i)=>btn('share-answer',idx+':'+i,choice,false)).join('')}
-  <p role="status" style="color:${feedback.startsWith('Bonne')?'#8de0a9':'#f2c230'}">${feedback||'Choisis une réponse. La preuve ne sera partagée qu’après une bonne réponse.'}</p>
-  <small>Tentatives : ${sharePuzzleAttempts[idx]||0}</small>
- </div>`}
- </div>`;
-};
+const evidence=c=>`<div class="card paper"><span class="stamp">PIÈCE N° ${c.i+1}</span><h2>${c.title}</h2>${c.text?`<p>${c.text}</p>${c.shared?'<b>✓ Versée au dossier commun</b>':btn('share',c.i,'Partager avec l’équipe')}`:`<p><b>🔒 Indice verrouillé.</b> ${c.q}</p><input id="rg${c.i}" placeholder="Ta réponse" autocomplete="off">${btn('solve',c.i,'Déverrouiller (erreur : −50 XP)',true)}`}</div>`;
 function render(){
  const s=state;let h='';const play=s.phase==='play';
  $('nav').hidden=!play;
@@ -137,14 +101,16 @@ function render(){
   h=`<div class="card paper"><span class="stamp">CONFIDENTIEL</span><h2>Salle ${code}</h2>${s.players.map(p=>`<p>🕵️ ${esc(p.name)}</p>`).join('')}</div>${btn('invite','','Copier le lien d’invitation')}<h2>Affaire</h2>${s.cases.map((t,i)=>btn('case',i,t,s.c===i,!s.host)).join('')}`+(s.host?btn('start','',s.players.length<2?'En attente d’un 2e joueur':'Lancer l’enquête',true,s.players.length<2):'<p>En attente de l’hôte.</p>');
  }else if(play){
   if(tab==='scene')h=scene(s);
-  if(tab==='clues')h='<div class="card"><span class="stamp">DÉFI D’ÉQUIPE</span><h2>Résous l’énigme pour partager chaque preuve</h2><p>Les mini-énigmes sont affichées directement sous les preuves non partagées. Une bonne réponse envoie la preuve à toute l’équipe.</p></div>'+(s.clues.map(evidence).join('')||'<p>Aucune pièce disponible pour le moment.</p>');
+  if(tab==='clues')h=s.clues.map(evidence).join('')||'<p>Aucune pièce.</p>';
   if(tab==='sus')h=s.suspects.map(x=>`<div class="card"><div class="sus">${face(x.id)}<div><h2>${x.name}</h2>${x.role}</div></div>${x.alibi?`<p class="quote">« ${x.alibi} »</p>`:btn('ask',x.id,'Interroger')}${x.confront?`<p class="quote"><span class="stamp">AVEU PARTIEL</span><br>« ${x.confront} »</p>`:x.alibi?btn('confront',x.id,x.canConfront?'Confronter à la preuve':'🔒 Preuve partagée manquante',false,!x.canConfront):''}</div>`).join('');
-  if(tab==='vote')h=s.voted?'<div class="card">Vote scellé. En attente des autres.</div>':'<h2>Le coupable</h2>'+s.suspects.map(x=>btn('suspect',x.id,x.name,suspect===x.id)).join('')+'<h2>${s.need} preuves</h2>'+s.clues.map(c=>btn('proof',c.i,c.title,proofs.includes(c.i))).join('')+btn('vote','','Sceller mon accusation',true,!suspect||proofs.length!==s.need);
+  if(tab==='vote')h=s.voted?'<div class="card">Vote scellé. En attente des autres.</div>':'<h2>Le coupable</h2>'+s.suspects.map(x=>btn('suspect',x.id,x.name,suspect===x.id)).join('')+`<h2>${s.need} preuves</h2><p>Mauvais coupable : −200 XP. Mauvaise preuve : −150 XP.</p>`+s.clues.filter(c=>c.text).map(c=>btn('proof',c.i,c.title,proofs.includes(c.i))).join('')+btn('vote','','Sceller mon accusation',true,!suspect||proofs.length!==s.need);
  }else{
   const r=s.results;
-  h=`<div class="card sus">${face(s.solution.id)}<div><span class="stamp">COUPABLE</span><h2>${s.solution.name}</h2></div></div>${r.team?`<div class="card"><b>${r.team.correct?'Affaire résolue':'L’équipe n’a pas trouvé'}</b><p>Score d’équipe : ${r.team.points}</p></div>`:''}<div class="card">${r.list.map((p,i)=>`<p>${i+1}. ${esc(p.name)} : ${p.points} points${p.vote?'':' (pas de vote)'}</p>`).join('')}</div><div class="card paper">${s.solution.text}</div>${btn('again','','Nouvelle salle')}`;
+  h=`<div class="card sus">${face(s.solution.id)}<div><span class="stamp">COUPABLE</span><h2>${s.solution.name}</h2></div></div>${r.team?`<div class="card"><b>${r.team.correct?'Affaire résolue':'L’équipe n’a pas trouvé'}</b><p>Score d’équipe : ${r.team.points}</p></div>`:''}<div class="card">${r.list.map((p,i)=>`<p>${i+1}. ${esc(p.name)} : ${p.points} XP${p.vote?` · ${p.errors} erreur(s) d’énigme · ${p.wrong} mauvaise(s) preuve(s)${p.vote.suspect===s.solution.id?'':' · mauvais coupable'}`:' (pas de vote)'}</p>`).join('')}</div><div class="card paper">${s.solution.text}</div>${btn('again','','Nouvelle salle')}`;
  }
+ const typed=[...$('view').querySelectorAll('input')].map(i=>[i.id,i.value]),focus=document.activeElement?.id;
  $('view').innerHTML=h;
+ typed.forEach(([id,v])=>{if($(id))$(id).value=v});if(focus?.startsWith('rg'))$(focus)?.focus();
 }
 const act=e=>{
  const b=e.target.closest('[data-a]');if(!b)return;const {a,v}=b.dataset;
@@ -165,19 +131,8 @@ const act=e=>{
  else if(a==='invite'){const u=location.origin+'/?salle='+code;navigator.clipboard.writeText(u).then(()=>b.textContent='Lien copié',()=>b.textContent=u)}
  else if(a==='case')send({type:a,n:+v});
  else if(a==='start')send({type:a});
- else if(a==='share-answer'){
-  const parts=v.split(':'),clue=Number(parts[0]),answer=Number(parts[1]);
-  const riddle=SHARE_RIDDLES[((clue%SHARE_RIDDLES.length)+SHARE_RIDDLES.length)%SHARE_RIDDLES.length];
-  sharePuzzleAttempts[clue]=(sharePuzzleAttempts[clue]||0)+1;
-  if(answer===riddle.correct){
-   const sent=send({type:'share',clue});
-   if(sent){shareSolvedClues.add(clue);sharePuzzleFeedback[clue]='Bonne réponse ! Partage envoyé à l’équipe.';}
-   else{sharePuzzleFeedback[clue]='Bonne réponse, mais la connexion au serveur est indisponible. Réessaie.';}
-  }else{
-   sharePuzzleFeedback[clue]='Réponse incorrecte. Relis la question et réessaie.';
-  }
-  render();
- }
+ else if(a==='share')send({type:a,clue:+v});
+ else if(a==='solve')send({type:a,clue:+v,answer:$('rg'+v).value});
  else if(a==='ask'||a==='confront')send({type:'ask',who:v,confront:a==='confront'});
  else if(a==='vote')send({type:a,suspect,proofs});
  else if(a==='again')location.href='/';

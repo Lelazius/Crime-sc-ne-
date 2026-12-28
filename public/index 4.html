@@ -1,0 +1,125 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090d14"><link rel="manifest" href="./manifest.json"><title>CRIME SCENE</title>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Oswald:wght@600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:radial-gradient(circle at 50% 0,#22304a,#07090f 65%) fixed;color:#efe9dc;font:15px/1.5 system-ui,sans-serif}main{max-width:620px;margin:auto;padding:14px 14px 90px}
+h1,h2,nav button{font-family:Oswald,sans-serif;text-transform:uppercase;letter-spacing:.08em}h1{text-align:center;font-size:34px;margin:8px 0}h2{font-size:18px}
+.tape{background:repeating-linear-gradient(135deg,#f2c230 0 14px,#111 14px 28px);height:10px;margin:0 -14px}
+.card{background:#141c2b;border:1px solid #2d3b55;border-radius:14px;padding:14px;margin:12px 0;box-shadow:0 8px 20px #0008;animation:in .35s}
+.paper{background:#eadfc4;color:#2a2318;border:0;border-radius:4px;font-family:'Special Elite',monospace;transform:rotate(-.7deg)}
+.stamp{display:inline-block;border:2px solid #b3261e;color:#b3261e;padding:0 8px;transform:rotate(-4deg);font-weight:700}
+.sus{display:flex;gap:12px}.sus svg{flex:none;width:72px;height:90px;border-radius:8px}.quote{border-left:3px solid #f2c230;padding-left:10px;font-family:'Special Elite',monospace}
+button,input,select{font:inherit;padding:12px;border-radius:10px;border:1px solid #40506e;background:#1d2940;color:#efe9dc;width:100%;box-sizing:border-box;margin:5px 0}
+button.on,button.go{background:#f2c230;color:#111;font-weight:700}button:disabled{opacity:.45}
+svg.map{width:100%}.pin{cursor:pointer}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:4px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:#07090fee}nav button{font-size:12px;padding:10px 0;margin:0}
+#timer{position:sticky;top:0;text-align:center;background:#07090fdd;color:#f2c230;font:600 28px Oswald,sans-serif}#err{color:#ff8d96}[hidden]{display:none!important}
+@keyframes in{from{opacity:0;translate:0 12px}}
+*{box-sizing:border-box}html,body{overflow-x:hidden}
+nav button{flex:1;min-width:0;font-size:11px;letter-spacing:0;overflow:hidden}
+.art{display:block;width:100%;border-radius:10px}.places{display:grid;grid-template-columns:1fr 1fr;gap:8px}.places figure{margin:0;font-size:13px;text-align:center}
+</style></head><body><main>
+<div class="tape"></div><h1>Crime Scene</h1><div class="tape"></div><div id="err" role="alert"></div>
+<section id="home"><p>Enquête multijoueur, 2 à 6 joueurs, chacun sur son téléphone.</p>
+<input id="name" maxlength="16" placeholder="Ton pseudo">
+<select id="mode"><option value="coop">Coopération</option><option value="versus">Compétition</option></select>
+<select id="vis"><option value="">Partie privée (avec code ou lien)</option><option value="1">Partie ouverte à tous</option></select>
+<button class="go" id="create">Créer une salle</button>
+<input id="code" maxlength="5" placeholder="Code de la salle"><button id="join">Rejoindre</button><h2>Parties ouvertes</h2><div id="list"></div></section>
+<section id="room" hidden><div id="timer"></div><div id="view"></div>
+<form id="talk"><h2>Radio de l’équipe</h2><div id="chat" class="card"></div><input id="msg" maxlength="200" placeholder="Ton message"><button>Envoyer</button></form><nav id="nav" hidden></nav></section>
+</main><script>
+const $=id=>document.getElementById(id),esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let ws,state,code,creating,end,suspect,proofs=[],dead=false;
+let token;try{token=sessionStorage.t||(sessionStorage.t=crypto.randomUUID())}catch{token=crypto.randomUUID()}
+const send=o=>ws?.readyState===1&&ws.send(JSON.stringify(o));
+function connect(){
+ ws=new WebSocket(location.origin.replace('http','ws')+'/ws?code='+code);
+ ws.onopen=()=>send({type:'join',token,name:$('name').value,mode:$('mode').value,create:creating,open:!!$('vis').value});
+ ws.onmessage=e=>{const d=JSON.parse(e.data);if(d.error){$('err').textContent=d.error;if(!state){dead=true;ws.close()}return}
+  $('err').textContent='';state=d;creating=false;end=Date.now()+d.left;$('home').hidden=true;$('room').hidden=false;render()};
+ ws.onclose=()=>{if(state&&!dead){$('err').textContent='Connexion perdue, reconnexion…';setTimeout(connect,2000)}};
+}
+function enter(create){
+ if(!$('name').value.trim())return $('err').textContent='Choisis un pseudo.';
+ creating=create;dead=false;
+ code=create?Array.from(crypto.getRandomValues(new Uint8Array(5)),n=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[n%24]).join(''):$('code').value.trim().toUpperCase();
+ if(code.length!==5)return $('err').textContent='Le code contient 5 lettres.';
+ connect();
+}
+async function refresh(){
+ if($('home').hidden||document.hidden)return;
+ try{const l=await(await fetch('/rooms')).json();
+  $('list').innerHTML=l.map(r=>`<button type="button" data-code="${esc(r.code)}">${esc(r.host)} · ${esc(r.title)} · ${r.n}/6</button>`).join('')||'<p>Aucune partie ouverte pour le moment.</p>';
+ }catch{$('list').innerHTML='<p>Liste indisponible.</p>'}
+}
+refresh();setInterval(refresh,5000);
+$('list').onclick=e=>{const b=e.target.closest('[data-code]');if(b){$('code').value=b.dataset.code;enter(false)}};
+$('create').onclick=()=>enter(true);$('join').onclick=()=>enter(false);
+$('code').value=new URLSearchParams(location.search).get('salle')||'';
+$('talk').onsubmit=e=>{e.preventDefault();send({type:'chat',text:$('msg').value});$('msg').value=''};
+const btn=(a,v,t,on,off)=>`<button type="button" class="${on?'on':''}" data-a="${a}" data-v="${v}" ${off?'disabled':''}>${t}</button>`;
+let tab='scene',open=null,seen=0;
+const PINS2=[[232,62],[68,188],[160,188],[160,232],[190,82],[264,44],[264,188]],PINS10=[[190,44],[140,44],[264,188],[232,80],[68,188],[160,188],[188,92],[280,44],[40,92],[264,232]];
+const LOOK={helene:['#6a2530','M18 48Q12 8 36 9T54 48L48 30Q36 16 24 30Z'],nadia:['#4a3b70','M20 40Q14 8 36 10T52 40L46 24H26Z'],hugo:['#6b4a1f','M21 28Q20 6 40 9T51 30Q40 16 21 28Z'],paul:['#33404f','M19 24H53V18Q36 4 19 18Z'],claire:['#5b2d4a','M18 46Q14 10 36 10T54 46L48 52Q52 22 36 22T24 52Z'],emile:['#1f4b6e','M22 26Q24 8 36 9T52 26L46 22H26Z'],sarah:['#2e5a48','M20 60Q10 8 36 10T52 60L46 30Q34 18 26 32Z']};
+const face=id=>`<svg viewBox="0 0 72 90" style="background:${LOOK[id][0]}" aria-hidden="true"><path d="M8 90Q10 62 36 60T64 90Z" fill="#0d121c"/><circle cx="36" cy="36" r="17" fill="#d9b99b"/><path d="${LOOK[id][1]}" fill="#221a16"/></svg>`;
+// Décors dessinés (160 × 90) : r = rectangle, o = disque, p = tracé.
+const r=(x,y,w,h,f)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"/>`,o=(x,y,n,f)=>`<circle cx="${x}" cy="${y}" r="${n}" fill="${f}"/>`,p=(d,f)=>`<path d="${d}" fill="${f}"/>`;
+const ART={
+'CHAMBRE 402':['#3b2f45',r(14,12,38,32,'#0d1b33')+o(40,22,5,'#f4e7b0')+r(70,48,76,22,'#8c2f39')+r(70,38,8,38,'#5a3a22')+r(80,42,20,9,'#eee')+r(144,54,6,22,'#5a3a22')+r(20,56,26,20,'#5a3a22')+o(33,50,6,'#f2c230')],
+'SERVICE':['#27343c',r(48,14,64,62,'#8a969c')+r(79,14,2,62,'#27343c')+r(66,4,28,8,'#111')+o(80,8,2.5,'#f2c230')+r(120,40,8,12,'#f2c230')+r(8,20,22,56,'#46555e')],
+'RÉSERVE':['#33291f',r(14,20,70,4,'#8a6a45')+r(14,44,70,4,'#8a6a45')+r(14,68,70,4,'#8a6a45')+r(20,8,18,12,'#b8925e')+r(48,30,26,14,'#a37c4b')+r(22,54,20,14,'#b8925e')+o(122,44,16,'#2f6fa8')+o(122,44,7,'#33291f')],
+'RÉCEPTION / RUE':['#1f3340',r(10,48,82,28,'#6b4328')+r(10,44,82,6,'#c99a5b')+p('M42 44q10-18 20 0z','#f2c230')+r(108,14,42,62,'#0d1b33')+r(113,48,32,14,'#e0b423')+o(120,63,4,'#111')+o(138,63,4,'#111')+o(138,24,5,'#f4e7b0')],
+'ARRIÈRE':['#141c2e',r(0,10,60,66,'#3a2b2b')+r(20,36,22,40,'#111')+o(31,28,5,'#f2c230')+p('M31 28L4 76H62Z','#f2c23033')+r(100,50,34,26,'#2e5a48')+r(96,46,42,6,'#3d7560')+o(138,18,8,'#f4e7b0')],
+'BUREAU DE VICTOR':['#2f2a3d',r(20,50,104,9,'#7a4b2b')+r(28,59,7,19,'#5a3520')+r(108,59,7,19,'#5a3520')+p('M36 28h24l-6-14H42z','#3f9d73')+r(47,28,3,22,'#c99a5b')+r(86,36,14,14,'#d9d4c7')+r(88,42,10,7,'#c77d22')+r(132,12,20,64,'#4a2f22')],
+'COULOIR':['#262b3a',p('M0 0L55 25V60L0 90Z','#353c52')+p('M160 0L105 25V60L160 90Z','#353c52')+r(55,25,50,35,'#151a27')+p('M0 90L55 60H105L160 90Z','#7d2830')+r(68,32,24,28,'#6b4328')+o(80,12,5,'#f4e7b0')+o(24,30,4,'#111')],
+'ATELIER':['#3a352c',r(30,8,56,52,'#c99a5b')+r(36,14,44,40,'#3d6a8a')+p('M36 54l18-24 12 14 6-8 8 18z','#2e5a48')+p('M40 60L30 84h5l9-24zM72 60l9 24h5L77 60z','#8a6a45')+r(108,52,40,26,'#cfd8dc')+r(112,40,7,12,'#b3261e')+r(123,36,7,16,'#f2c230')+r(134,42,7,10,'#2f6fa8')],
+'SALLE DES VENTES':['#4a1f28',r(52,6,56,36,'#c99a5b')+r(58,11,44,26,'#1f3340')+o(80,24,8,'#d9b99b')+r(20,40,26,36,'#6b4328')+r(26,34,14,6,'#222')+[60,82,104,126].map(x=>o(x,64,7,'#14101a')+r(x-10,70,20,20,'#14101a')).join('')],
+'COUR':['#111a2c',o(132,18,9,'#f4e7b0')+r(0,62,160,28,'#3b4252')+r(24,20,4,48,'#222')+o(26,18,7,'#f2c230')+[58,70,79,93].map(x=>r(x,74,7,2,'#eee')+o(x+7,75,1.5,'#e8702a')).join('')+p('M110 62q4-30 20-20t18 20z','#2e5a48')]};
+const art=n=>`<svg class="art" viewBox="0 0 160 90" role="img" aria-label="${n}">${r(0,0,160,90,ART[n][0])}${r(0,76,160,14,'#0006')}${ART[n][1]}</svg>`;
+const roomOf=i=>{const [x,y]=(state.total>7?PINS10:PINS2)[i];return state.rooms[y<130?(x<210?0:1):(x<112?2:x<212?3:4)]};
+function scene(s){
+ const room=(x,y,w,ht,t)=>`<rect x="${x}" y="${y}" width="${w}" height="${ht}" fill="#16233a" stroke="#6f8fc0"/><svg x="${x+1}" y="${y+1}" width="${w-2}" height="${ht-2}" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice" opacity=".55">${r(0,0,160,90,ART[t][0])}${ART[t][1]}</svg><text x="${x+8}" y="${y+17}" fill="#fff" font-size="9" font-weight="700">${t}</text>`;
+ const pins=(s.total>7?PINS10:PINS2).map(([x,y],i)=>{const c=s.clues.find(c=>c.i===i);return `<g class="pin" data-a="pin" data-v="${i}"><circle cx="${x}" cy="${y}" r="17" fill="${c?'#f2c230':'#39455c'}" stroke="${open===i?'#fff':'none'}" stroke-width="3"/><text x="${x}" y="${y+5}" text-anchor="middle" font-weight="700" fill="${c?'#111':'#aab'}">${c?i+1:'?'}</text></g>`}).join('');
+ const c=s.clues.find(c=>c.i===open);
+ return `<div class="card"><h2>${s.title}</h2><p>${s.intro}</p></div>
+ <svg class="map" viewBox="0 0 320 260">${room(8,8,200,112,s.rooms[0])}${room(212,8,100,112,s.rooms[1])}${room(8,140,104,112,s.rooms[2])}${room(112,140,100,112,s.rooms[3])}${room(212,140,100,112,s.rooms[4])}
+ <path d="M70 72l30-8 14 12-10 6 18 14-8 6-22-16-14 10z" fill="none" stroke="#efe9dc" stroke-dasharray="4 3"/>${pins}</svg>
+ ${open===null?'<p>Touche un repère. Les « ? » sont chez tes coéquipiers : faites-les partager.</p>':c?art(roomOf(open))+evidence(c):art(roomOf(open))+'<div class="card">Un coéquipier détient cette pièce.</div>'}<h2>Les lieux</h2><div class="places">${s.rooms.map(n=>`<figure>${art(n)}<figcaption>${n}</figcaption></figure>`).join('')}</div>`;
+}
+const evidence=c=>`<div class="card paper"><span class="stamp">PIÈCE N° ${c.i+1}</span><h2>${c.title}</h2><p>${c.text}</p>${c.shared?'<b>Versée au dossier commun</b>':btn('share',c.i,'Partager avec l’équipe')}</div>`;
+function render(){
+ const s=state;let h='';const play=s.phase==='play';
+ $('nav').hidden=!play;
+ $('talk').hidden=!(s.phase==='end'||play&&tab==='radio');
+ if(tab==='radio')seen=s.chat.length;
+ $('chat').innerHTML=s.chat.map(([n,t])=>`<p><b>${esc(n)}</b> : ${esc(t)}</p>`).join('')||'<p>Comparez vos indices ici ou à voix haute.</p>';
+ $('nav').innerHTML=[['scene','Lieux'],['clues','Pièces'],['sus','Suspects'],['radio','Radio'+(s.chat.length>seen?' •':'')],['vote','Accuser']].map(([v,t])=>btn('tab',v,t,tab===v)).join('');
+ if(s.phase==='lobby'){
+  h=`<div class="card paper"><span class="stamp">CONFIDENTIEL</span><h2>Salle ${code}</h2>${s.players.map(p=>`<p>🕵️ ${esc(p.name)}</p>`).join('')}</div>${btn('invite','','Copier le lien d’invitation')}<h2>Affaire</h2>${s.cases.map((t,i)=>btn('case',i,t,s.c===i,!s.host)).join('')}`+(s.host?btn('start','',s.players.length<2?'En attente d’un 2e joueur':'Lancer l’enquête',true,s.players.length<2):'<p>En attente de l’hôte.</p>');
+ }else if(play){
+  if(tab==='scene')h=scene(s);
+  if(tab==='clues')h=s.clues.map(evidence).join('')||'<p>Aucune pièce.</p>';
+  if(tab==='sus')h=s.suspects.map(x=>`<div class="card"><div class="sus">${face(x.id)}<div><h2>${x.name}</h2>${x.role}</div></div>${x.alibi?`<p class="quote">« ${x.alibi} »</p>`:btn('ask',x.id,'Interroger')}${x.confront?`<p class="quote"><span class="stamp">AVEU PARTIEL</span><br>« ${x.confront} »</p>`:x.alibi?btn('confront',x.id,x.canConfront?'Confronter à la preuve':'🔒 Preuve partagée manquante',false,!x.canConfront):''}</div>`).join('');
+  if(tab==='vote')h=s.voted?'<div class="card">Vote scellé. En attente des autres.</div>':'<h2>Le coupable</h2>'+s.suspects.map(x=>btn('suspect',x.id,x.name,suspect===x.id)).join('')+'<h2>${s.need} preuves</h2>'+s.clues.map(c=>btn('proof',c.i,c.title,proofs.includes(c.i))).join('')+btn('vote','','Sceller mon accusation',true,!suspect||proofs.length!==s.need);
+ }else{
+  const r=s.results;
+  h=`<div class="card sus">${face(s.solution.id)}<div><span class="stamp">COUPABLE</span><h2>${s.solution.name}</h2></div></div>${r.team?`<div class="card"><b>${r.team.correct?'Affaire résolue':'L’équipe n’a pas trouvé'}</b><p>Score d’équipe : ${r.team.points}</p></div>`:''}<div class="card">${r.list.map((p,i)=>`<p>${i+1}. ${esc(p.name)} : ${p.points} points${p.vote?'':' (pas de vote)'}</p>`).join('')}</div><div class="card paper">${s.solution.text}</div>${btn('again','','Nouvelle salle')}`;
+ }
+ $('view').innerHTML=h;
+}
+const act=e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;const {a,v}=b.dataset;
+ if(a==='tab'){tab=v;render();scrollTo(0,0)}
+ else if(a==='pin'){open=+v;render()}
+ else if(a==='invite'){const u=location.origin+'/?salle='+code;navigator.clipboard.writeText(u).then(()=>b.textContent='Lien copié',()=>b.textContent=u)}
+ else if(a==='case')send({type:a,n:+v});
+ else if(a==='start')send({type:a});
+ else if(a==='share')send({type:a,clue:+v});
+ else if(a==='ask'||a==='confront')send({type:'ask',who:v,confront:a==='confront'});
+ else if(a==='vote')send({type:a,suspect,proofs});
+ else if(a==='again')location.href='/';
+ else{if(a==='suspect')suspect=v;else proofs=proofs.includes(+v)?proofs.filter(i=>i!==+v):[...proofs,+v].slice(-state.need);render()}
+};
+$('view').onclick=$('nav').onclick=act;
+setInterval(()=>{if(state?.phase!=='play')return $('timer').textContent='';const n=Math.max(0,Math.ceil((end-Date.now())/1000));$('timer').textContent=Math.floor(n/60)+':'+String(n%60).padStart(2,'0')},500);
+</script></body></html>

@@ -1,29 +1,54 @@
-export const CLUES=[
+export const CASES=[{
+title:'Le silence du 402',level:'Normal',minutes:10,culprit:'emile',proofs:[0,1,5,6],need:2,
+intro:'Marc Delcourt, directeur de l’hôtel Varenne, est mort dans la 402, verrou fermé de l’intérieur. Entre 21 h 30 et 22 h.',
+rooms:['CHAMBRE 402','SERVICE','RÉSERVE','RÉCEPTION / RUE','ARRIÈRE'],
+solution:'Avec le passe de son trousseau, Émile entre à 21 h 42. Il referme le verrou depuis le couloir avec son cordon tire-câble, puis sort par l’arrière à 21 h 54. Claire et Sarah ont menti sur leur visite, faite avant le meurtre.',
+clues:[
 ['Journal de la serrure','21 h 42 : la 402 est ouverte avec le passe maintenance n° 2.'],
 ['Registre du matériel','18 h : passe n° 2 et clé de l’ascenseur de service, même trousseau, signés « E.G. ». Jamais rendus.'],
 ['Caméra de la réception','Claire est à son poste de 21 h 28 à 22 h 05 sans interruption.'],
 ['GPS du taxi','Sarah monte à 21 h 34. Le taxi ne revient pas à l’hôtel.'],
 ['Tasse disparue','La seconde tasse de la 402 est à la réception, avec le rouge à lèvres de Claire.'],
 ['Serrure analysée','Fibre bleue de cordon tire-câble ciré sur le verrou. Une boucle glissée sous la porte permet de le fermer depuis le couloir.'],
-['Caméra de service','21 h 54 : une silhouette en veste de travail quitte l’hôtel par l’arrière.']];
-export const SUSPECTS={
+['Caméra de service','21 h 54 : une silhouette en veste de travail quitte l’hôtel par l’arrière.']],
+suspects:{
 claire:{name:'Claire Morel',role:'Directrice adjointe. Marc avait découvert des écarts dans ses comptes.',alibi:'Je n’ai pas quitté la réception de toute la soirée.',need:4,confront:'D’accord. Je suis montée à 21 h 10 le supplier. Il était bien vivant quand je suis redescendue.'},
 emile:{name:'Émile Garnier',role:'Technicien. Marc venait de le licencier.',alibi:'Je suis parti à 21 h 20. Mon trousseau ? Rendu en partant.',need:1,confront:'J’ai dû oublier de le rendre. N’importe qui a pu le prendre.'},
-sarah:{name:'Sarah Delcourt',role:'Sœur de la victime, en conflit pour un héritage.',alibi:'Je ne suis jamais montée le voir ce soir.',need:3,confront:'Je suis montée à 21 h 15, après lui avoir écrit « je viens ce soir ». Puis j’ai pris mon taxi.'}};
-const PROOFS=[0,1,5,6];
-export function score(vote){
+sarah:{name:'Sarah Delcourt',role:'Sœur de la victime, en conflit pour un héritage.',alibi:'Je ne suis jamais montée le voir ce soir.',need:3,confront:'Je suis montée à 21 h 15, après lui avoir écrit « je viens ce soir ». Puis j’ai pris mon taxi.'}}},{
+title:'La dernière enchère',level:'Expert',minutes:15,culprit:'hugo',proofs:[1,3,4,5],need:3,
+intro:'Soir de gala à la maison de ventes Lanz. À 22 h 40, le commissaire-priseur Victor Lanz est retrouvé empoisonné dans son bureau.',
+rooms:['BUREAU DE VICTOR','COULOIR','ATELIER','SALLE DES VENTES','COUR'],
+solution:'Hugo avait peint la copie vendue ce soir et Victor allait la faire expertiser. À 21 h 20, il dépose au bureau un glaçon empoisonné moulé dans son atelier, puis part à 21 h 40. Victor, qui prend toujours un glaçon, se sert plus tard. Le poison agit quand Hugo est déjà loin.',
+clues:[
+['Analyse toxicologique','La bouteille est saine. Le poison était dans le verre, avalé entre 22 h 10 et 22 h 30.'],
+['Le verre','Le whisky est dilué. Victor le prenait toujours avec un seul glaçon, tiré du bac de son bureau.'],
+['Badge de sortie','Hugo quitte le bâtiment à 21 h 40 et ne revient pas.'],
+['Caméra de 21 h 20','Hugo entre dans le bureau vide avec un petit sac isotherme.'],
+['Congélateur de l’atelier','Un moule à glaçons avec une case vide, à côté d’un réactif de restauration très toxique.'],
+['Contre-expertise','Le tableau vendu ce soir est une copie, avec un vernis récent de l’atelier.'],
+['Agenda de Victor','« Lundi, expert. D’ici là, ne rien dire à H. »'],
+['Caméra de 22 h','Hélène entre en criant et ressort à 22 h 05. Elle n’approche pas du bar.'],
+['Contrat','Nadia devient seule propriétaire si Victor meurt. Elle lui a écrit : « Après ce soir, tout change. »'],
+['Journal des rondes','Aucun passage enregistré entre 22 h et 22 h 30. Mégots frais dans la cour.']],
+suspects:{
+helene:{name:'Hélène Lanz',role:'Ex-épouse et collectionneuse.',alibi:'Je n’ai pas vu Victor ce soir.',need:7,confront:'Nous nous sommes disputés au sujet de la pension. Il ne buvait rien quand je suis partie.'},
+nadia:{name:'Nadia Ferrand',role:'Associée de Victor.',alibi:'Nos rapports étaient excellents.',need:8,confront:'Il voulait dissoudre la société. Je comptais l’annoncer après le gala.'},
+hugo:{name:'Hugo Bellec',role:'Restaurateur de tableaux.',alibi:'Je suis parti à 21 h 40, bien avant sa mort.',need:3,confront:'Ce sac ? Des pigments à garder au frais. Je passais seulement le saluer.'},
+paul:{name:'Paul Renard',role:'Agent de sécurité.',alibi:'À 22 h 15, je faisais ma ronde. Tout était calme.',need:9,confront:'J’étais dehors à fumer. Je n’ai rien vu du tout.'}}}];
+export function score(vote,k){
  if(!vote)return 0;
- return (vote.suspect==='emile'?500:0)+vote.proofs.filter(i=>PROOFS.includes(i)).length*250;
+ return (vote.suspect===k.culprit?1000-k.need*(k.need===2?250:200):0)+vote.proofs.filter(i=>k.proofs.includes(i)).length*(k.need===2?250:200);
 }
 // En coopération, l’équipe accuse à la majorité ; une égalité ne désigne personne.
 export function results(s){
- const list=s.players.map(p=>({name:p.name,vote:s.votes[p.id],points:score(s.votes[p.id])+(s.mode==='versus'?p.shared*50:0)}));
+ const k=CASES[s.c||0];
+ const list=s.players.map(p=>({name:p.name,vote:s.votes[p.id],points:score(s.votes[p.id],k)+(s.mode==='versus'?p.shared*50:0)}));
  let team=null;
  if(s.mode==='coop'){
   const n={};Object.values(s.votes).forEach(v=>n[v.suspect]=(n[v.suspect]||0)+1);
   const top=Object.entries(n).sort((a,b)=>b[1]-a[1]);
   const pick=top[0]&&top[0][1]>(top[1]?.[1]||0)?top[0][0]:null;
-  team={correct:pick==='emile',points:Math.round(list.reduce((a,p)=>a+p.points,0)/list.length)};
+  team={correct:pick===k.culprit,points:Math.round(list.reduce((a,p)=>a+p.points,0)/list.length)};
  }
  return {team,list:list.sort((a,b)=>b.points-a.points)};
 }

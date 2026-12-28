@@ -35,14 +35,29 @@ helene:{name:'Hélène Lanz',role:'Ex-épouse et collectionneuse.',alibi:'Je n�
 nadia:{name:'Nadia Ferrand',role:'Associée de Victor.',alibi:'Nos rapports étaient excellents.',need:8,confront:'Il voulait dissoudre la société. Je comptais l’annoncer après le gala.'},
 hugo:{name:'Hugo Bellec',role:'Restaurateur de tableaux.',alibi:'Je suis parti à 21 h 40, bien avant sa mort.',need:3,confront:'Ce sac ? Des pigments à garder au frais. Je passais seulement le saluer.'},
 paul:{name:'Paul Renard',role:'Agent de sécurité.',alibi:'À 22 h 15, je faisais ma ronde. Tout était calme.',need:9,confront:'J’étais dehors à fumer. Je n’ai rien vu du tout.'}}}];
-export function score(vote,k){
+// Énigme i = verrou de l’indice i. Les réponses restent sur le serveur.
+export const RIDDLES=[
+['Suite logique : 2, 6, 12, 20, 30, … ?',['42']],
+['Un nénuphar double de taille chaque jour et couvre l’étang en 48 jours. Quel jour en couvre-t-il le quart ?',['46']],
+['Une montre avance de 5 minutes par heure. Réglée à 12 h, elle affiche 18 h 30. Quelle heure est-il vraiment ?',['18','1800']],
+['Message codé, chaque lettre avancée de 3 rangs : FOHI. Quel est le mot ?',['clef','cle']],
+['5 machines fabriquent 5 clés en 5 minutes. Combien de minutes pour que 100 machines fabriquent 100 clés ?',['5']],
+['Quel angle, en degrés, sépare les deux aiguilles à 21 h 45 ?',['22.5']],
+['Un seul dit vrai. A : « B ment. » B : « C ment. » C : « A et B mentent. » Qui dit vrai ?',['b']],
+['Code à 3 chiffres : leur somme est 15, celui du milieu est 6, le premier est le double du dernier.',['663']],
+['Un cadenas et sa clé coûtent 11 €. Le cadenas coûte 10 € de plus que la clé. Prix de la clé en euros ?',['0.5','0.50']],
+['Plus on m’en retire, plus je grandis. Que suis-je ?',['trou','untrou']]];
+export const clean=t=>String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/,/g,'.').replace(/\s|€|°/g,'').replace(/[h:]00$|h$/,'').replace('h','');
+export function score(vote,k,errors=0){
  if(!vote)return 0;
- return (vote.suspect===k.culprit?1000-k.need*(k.need===2?250:200):0)+vote.proofs.filter(i=>k.proofs.includes(i)).length*(k.need===2?250:200);
+ const step=k.need===2?250:200,good=vote.proofs.filter(i=>k.proofs.includes(i)).length;
+ const base=(vote.suspect===k.culprit?1000-k.need*step:-200)+good*step;
+ return Math.max(0,base-(vote.proofs.length-good)*150-errors*50);
 }
 // En coopération, l’équipe accuse à la majorité ; une égalité ne désigne personne.
 export function results(s){
  const k=CASES[s.c||0];
- const list=s.players.map(p=>({name:p.name,vote:s.votes[p.id],points:score(s.votes[p.id],k)+(s.mode==='versus'?p.shared*50:0)}));
+ const list=s.players.map(p=>({name:p.name,vote:s.votes[p.id],errors:p.err||0,wrong:(s.votes[p.id]?.proofs||[]).filter(i=>!k.proofs.includes(i)).length,points:score(s.votes[p.id],k,p.err||0)+(s.mode==='versus'?p.shared*50:0)}));
  let team=null;
  if(s.mode==='coop'){
   const n={};Object.values(s.votes).forEach(v=>n[v.suspect]=(n[v.suspect]||0)+1);

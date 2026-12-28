@@ -61,14 +61,14 @@ const btn=(a,v,t,on,off)=>`<button type="button" class="${on?'on':''}" data-a="$
 let tab='scene',open=null,seen=0;
 // Énigme du coffre de la chambre 402 — validation automatique côté prototype.
 let safeSolved=false, safeAttempts=0, safeFeedback='';
-let sharePuzzleFor=null, sharePuzzleFeedback='', sharePuzzleAttempts=0;
+let shareSolvedClues=new Set(), sharePuzzleFeedback={}, sharePuzzleAttempts={};
 const SHARE_RIDDLES=[
- {title:'Le code du casier',q:'Un casier porte le numéro 18. Le code est le double de ce numéro, moins 5. Quel est le code ?',choices:['31','36','23'],correct:0,why:'18 × 2 − 5 = 31.'},
- {title:'La trace sur le verre',q:'Une empreinte exploitable se relève le plus facilement sur quel objet ?',choices:['Un tissu rugueux','Un verre lisse','Un mur en béton'],correct:1,why:'Une surface lisse conserve mieux les détails d’une empreinte.'},
- {title:'La chronologie',q:'Une caméra enregistre un passage à 20 h 10. Le suivant a lieu 25 minutes plus tard. À quelle heure ?',choices:['20 h 25','20 h 35','20 h 45'],correct:1,why:'20 h 10 + 25 minutes = 20 h 35.'},
- {title:'Le témoin',q:'Trois témoins donnent chacun une version. Deux versions sont identiques, une seule diffère. Quelle vérification faire en premier ?',choices:['Comparer les deux versions identiques avec une preuve indépendante','Accuser immédiatement celui qui diffère','Ignorer les témoignages'],correct:0,why:'Une preuve indépendante permet de vérifier les déclarations sans tirer de conclusion hâtive.'},
- {title:'Le message codé',q:'Dans un code, chaque lettre est remplacée par la suivante dans l’alphabet. « D » représente quelle lettre d’origine ?',choices:['C','E','B'],correct:0,why:'Pour retrouver la lettre d’origine, on recule d’une position : D devient C.'},
- {title:'Le détail manquant',q:'Sur une scène, on trouve une tasse, une soucoupe et une cuillère, mais aucune trace de boisson. Quelle conclusion est la plus prudente ?',choices:['Quelqu’un a forcément menti','La tasse a pu être déplacée ou nettoyée : il faut vérifier','Le meurtrier est le propriétaire de la tasse'],correct:1,why:'Un indice isolé ne suffit pas : il faut le corroborer avec d’autres éléments.'}
+ {title:'Le code du casier',q:'Un casier porte le numéro 18. Le code est le double de ce numéro, moins 5. Quel est le code ?',choices:['31','36','23'],correct:0},
+ {title:'La trace sur le verre',q:'Sur quel objet une empreinte digitale est-elle généralement la plus facile à relever ?',choices:['Un tissu rugueux','Un verre lisse','Un mur en béton'],correct:1},
+ {title:'La chronologie',q:'Une caméra enregistre un passage à 20 h 10. Le suivant a lieu 25 minutes plus tard. À quelle heure ?',choices:['20 h 25','20 h 35','20 h 45'],correct:1},
+ {title:'Le témoin',q:'Deux témoins donnent la même version et un troisième la contredit. Que faut-il faire d’abord ?',choices:['Vérifier les versions avec une preuve indépendante','Accuser immédiatement le témoin différent','Ignorer les témoignages'],correct:0},
+ {title:'Le message codé',q:'Dans un code, chaque lettre est remplacée par la suivante. Pour retrouver la lettre d’origine de « D », que faut-il faire ?',choices:['Reculer d’une lettre : C','Avancer d’une lettre : E','Reculer de deux lettres : B'],correct:0},
+ {title:'Le détail manquant',q:'Sur une scène, on trouve une tasse, une soucoupe et une cuillère, mais aucune trace de boisson. Quelle conclusion est la plus prudente ?',choices:['Quelqu’un a forcément menti','La tasse a pu être déplacée ou nettoyée : il faut vérifier','Le meurtrier est le propriétaire de la tasse'],correct:1}
 ];
 const PINS2=[[232,62],[68,188],[160,188],[160,232],[190,82],[264,44],[264,188]],PINS10=[[190,44],[140,44],[264,188],[232,80],[68,188],[160,188],[188,92],[280,44],[40,92],[264,232]];
 const LOOK={helene:['#6a2530','M18 48Q12 8 36 9T54 48L48 30Q36 16 24 30Z'],nadia:['#4a3b70','M20 40Q14 8 36 10T52 40L46 24H26Z'],hugo:['#6b4a1f','M21 28Q20 6 40 9T51 30Q40 16 21 28Z'],paul:['#33404f','M19 24H53V18Q36 4 19 18Z'],claire:['#5b2d4a','M18 46Q14 10 36 10T54 46L48 52Q52 22 36 22T24 52Z'],emile:['#1f4b6e','M22 26Q24 8 36 9T52 26L46 22H26Z'],sarah:['#2e5a48','M20 60Q10 8 36 10T52 60L46 30Q34 18 26 32Z']};
@@ -113,17 +113,18 @@ function scene(s){
  ${open===null?'<p>Touche un repère. Les « ? » sont chez tes coéquipiers : faites-les partager.</p>':open===0?art('CHAMBRE 402')+safePuzzle():(c?art(roomOf(open))+evidence(c):art(roomOf(open))+'<div class="card">Un coéquipier détient cette pièce.</div>')}<h2>Les lieux</h2><div class="places">${s.rooms.map(n=>`<figure>${art(n)}<figcaption>${n}</figcaption></figure>`).join('')}</div>`;
 }
 const evidence=c=>{
- const riddle=SHARE_RIDDLES[((c.i%SHARE_RIDDLES.length)+SHARE_RIDDLES.length)%SHARE_RIDDLES.length];
- const challenge=sharePuzzleFor===c.i;
- return `<div class="card paper"><span class="stamp">PIÈCE N° ${c.i+1}</span><h2>${esc(c.title)}</h2><p>${esc(c.text)}</p>
- ${c.shared?'<b>✓ Versée au dossier commun</b>':challenge?`
+ const idx=Number(c.i),riddle=SHARE_RIDDLES[((idx%SHARE_RIDDLES.length)+SHARE_RIDDLES.length)%SHARE_RIDDLES.length];
+ const solved=shareSolvedClues.has(idx),feedback=sharePuzzleFeedback[idx]||'';
+ return `<div class="card paper"><span class="stamp">PIÈCE N° ${idx+1}</span><h2>${esc(c.title)}</h2><p>${esc(c.text)}</p>
+ ${c.shared?'<b>✓ Versée au dossier commun</b>':solved?'<b style="color:#176b3a">✓ Réponse correcte — partage envoyé à l’équipe.</b>':`
  <div class="card" style="background:#17243a;color:#efe9dc;border:1px solid #a77c2c">
-  <span class="stamp">ÉPREUVE AVANT PARTAGE</span><h2>${riddle.title}</h2><p>${riddle.q}</p>
-  ${riddle.choices.map((choice,i)=>btn('share-answer',i,choice,false)).join('')}
-  <p role="status" style="color:${sharePuzzleFeedback.startsWith('Bonne')?'#8de0a9':'#f2c230'}">${sharePuzzleFeedback||'Résous cette mini-énigme pour transmettre la preuve à ton équipe.'}</p>
-  <p style="font-size:12px;opacity:.75">Tentatives : ${sharePuzzleAttempts}</p>
-  ${btn('share-cancel',c.i,'Retour à la preuve')}
- </div>`:btn('share-open',c.i,'Résoudre une énigme pour partager')}</div>`;
+  <span class="stamp">MINI-ÉNIGME OBLIGATOIRE AVANT PARTAGE</span>
+  <h2>${riddle.title}</h2><p>${riddle.q}</p>
+  ${riddle.choices.map((choice,i)=>btn('share-answer',idx+':'+i,choice,false)).join('')}
+  <p role="status" style="color:${feedback.startsWith('Bonne')?'#8de0a9':'#f2c230'}">${feedback||'Choisis une réponse. La preuve ne sera partagée qu’après une bonne réponse.'}</p>
+  <small>Tentatives : ${sharePuzzleAttempts[idx]||0}</small>
+ </div>`}
+ </div>`;
 };
 function render(){
  const s=state;let h='';const play=s.phase==='play';
@@ -136,7 +137,7 @@ function render(){
   h=`<div class="card paper"><span class="stamp">CONFIDENTIEL</span><h2>Salle ${code}</h2>${s.players.map(p=>`<p>🕵️ ${esc(p.name)}</p>`).join('')}</div>${btn('invite','','Copier le lien d’invitation')}<h2>Affaire</h2>${s.cases.map((t,i)=>btn('case',i,t,s.c===i,!s.host)).join('')}`+(s.host?btn('start','',s.players.length<2?'En attente d’un 2e joueur':'Lancer l’enquête',true,s.players.length<2):'<p>En attente de l’hôte.</p>');
  }else if(play){
   if(tab==='scene')h=scene(s);
-  if(tab==='clues')h=s.clues.map(evidence).join('')||'<p>Aucune pièce.</p>';
+  if(tab==='clues')h='<div class="card"><span class="stamp">DÉFI D’ÉQUIPE</span><h2>Résous l’énigme pour partager chaque preuve</h2><p>Les mini-énigmes sont affichées directement sous les preuves non partagées. Une bonne réponse envoie la preuve à toute l’équipe.</p></div>'+(s.clues.map(evidence).join('')||'<p>Aucune pièce disponible pour le moment.</p>');
   if(tab==='sus')h=s.suspects.map(x=>`<div class="card"><div class="sus">${face(x.id)}<div><h2>${x.name}</h2>${x.role}</div></div>${x.alibi?`<p class="quote">« ${x.alibi} »</p>`:btn('ask',x.id,'Interroger')}${x.confront?`<p class="quote"><span class="stamp">AVEU PARTIEL</span><br>« ${x.confront} »</p>`:x.alibi?btn('confront',x.id,x.canConfront?'Confronter à la preuve':'🔒 Preuve partagée manquante',false,!x.canConfront):''}</div>`).join('');
   if(tab==='vote')h=s.voted?'<div class="card">Vote scellé. En attente des autres.</div>':'<h2>Le coupable</h2>'+s.suspects.map(x=>btn('suspect',x.id,x.name,suspect===x.id)).join('')+'<h2>${s.need} preuves</h2>'+s.clues.map(c=>btn('proof',c.i,c.title,proofs.includes(c.i))).join('')+btn('vote','','Sceller mon accusation',true,!suspect||proofs.length!==s.need);
  }else{
@@ -164,22 +165,19 @@ const act=e=>{
  else if(a==='invite'){const u=location.origin+'/?salle='+code;navigator.clipboard.writeText(u).then(()=>b.textContent='Lien copié',()=>b.textContent=u)}
  else if(a==='case')send({type:a,n:+v});
  else if(a==='start')send({type:a});
- else if(a==='share-open'){sharePuzzleFor=+v;sharePuzzleFeedback='';sharePuzzleAttempts=0;render()}
  else if(a==='share-answer'){
-  if(sharePuzzleFor===null)return;
-  const riddle=SHARE_RIDDLES[sharePuzzleFor%SHARE_RIDDLES.length];
-  sharePuzzleAttempts++;
-  if(+v===riddle.correct){
-   sharePuzzleFeedback='Bonne réponse ! La preuve est transmise à l’équipe.';
-   send({type:'share',clue:sharePuzzleFor});
-   sharePuzzleFor=null;
-   render();
+  const parts=v.split(':'),clue=Number(parts[0]),answer=Number(parts[1]);
+  const riddle=SHARE_RIDDLES[((clue%SHARE_RIDDLES.length)+SHARE_RIDDLES.length)%SHARE_RIDDLES.length];
+  sharePuzzleAttempts[clue]=(sharePuzzleAttempts[clue]||0)+1;
+  if(answer===riddle.correct){
+   const sent=send({type:'share',clue});
+   if(sent){shareSolvedClues.add(clue);sharePuzzleFeedback[clue]='Bonne réponse ! Partage envoyé à l’équipe.';}
+   else{sharePuzzleFeedback[clue]='Bonne réponse, mais la connexion au serveur est indisponible. Réessaie.';}
   }else{
-   sharePuzzleFeedback='Réponse incorrecte. Relis bien la question et réessaie.';
-   render();
+   sharePuzzleFeedback[clue]='Réponse incorrecte. Relis la question et réessaie.';
   }
+  render();
  }
- else if(a==='share-cancel'){sharePuzzleFor=null;sharePuzzleFeedback='';render()}
  else if(a==='ask'||a==='confront')send({type:'ask',who:v,confront:a==='confront'});
  else if(a==='vote')send({type:a,suspect,proofs});
  else if(a==='again')location.href='/';

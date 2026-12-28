@@ -1,20 +1,29 @@
 <!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090d14"><link rel="manifest" href="./manifest.json"><title>CRIME SCENE</title>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Oswald:wght@600&display=swap" rel="stylesheet">
 <style>
-body{margin:0;background:#090d14;color:#edf3fa;font:15px/1.5 system-ui,sans-serif}main{max-width:620px;margin:auto;padding:16px}
-h1{letter-spacing:.12em;font-size:22px}h2{font-size:17px;margin:22px 0 8px}
-.card{background:#111925;border:1px solid #263548;border-radius:12px;padding:12px;margin:8px 0}p{margin:4px 0;color:#b5c2d3}
-button,input,select{font:inherit;padding:11px;border-radius:9px;border:1px solid #34485e;background:#1b2b3d;color:#edf3fa;width:100%;box-sizing:border-box;margin:5px 0}
-button.on,button.go{background:#48a8ff;color:#06111b;font-weight:700}button:disabled{opacity:.4}
-#timer{position:sticky;top:0;background:#090d14;color:#e5b969;font-size:24px;font-weight:800;padding:6px 0}#err{color:#ff8d96}[hidden]{display:none}
+body{margin:0;background:radial-gradient(circle at 50% 0,#22304a,#07090f 65%) fixed;color:#efe9dc;font:15px/1.5 system-ui,sans-serif}main{max-width:620px;margin:auto;padding:14px 14px 90px}
+h1,h2,nav button{font-family:Oswald,sans-serif;text-transform:uppercase;letter-spacing:.08em}h1{text-align:center;font-size:34px;margin:8px 0}h2{font-size:18px}
+.tape{background:repeating-linear-gradient(135deg,#f2c230 0 14px,#111 14px 28px);height:10px;margin:0 -14px}
+.card{background:#141c2b;border:1px solid #2d3b55;border-radius:14px;padding:14px;margin:12px 0;box-shadow:0 8px 20px #0008;animation:in .35s}
+.paper{background:#eadfc4;color:#2a2318;border:0;border-radius:4px;font-family:'Special Elite',monospace;transform:rotate(-.7deg)}
+.stamp{display:inline-block;border:2px solid #b3261e;color:#b3261e;padding:0 8px;transform:rotate(-4deg);font-weight:700}
+.sus{display:flex;gap:12px}.sus svg{flex:none;width:72px;height:90px;border-radius:8px}.quote{border-left:3px solid #f2c230;padding-left:10px;font-family:'Special Elite',monospace}
+button,input,select{font:inherit;padding:12px;border-radius:10px;border:1px solid #40506e;background:#1d2940;color:#efe9dc;width:100%;box-sizing:border-box;margin:5px 0}
+button.on,button.go{background:#f2c230;color:#111;font-weight:700}button:disabled{opacity:.45}
+svg.map{width:100%}.pin{cursor:pointer}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:4px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:#07090fee}nav button{font-size:12px;padding:10px 0;margin:0}
+#timer{position:sticky;top:0;text-align:center;background:#07090fdd;color:#f2c230;font:600 28px Oswald,sans-serif}#err{color:#ff8d96}[hidden]{display:none!important}
+@keyframes in{from{opacity:0;translate:0 12px}}
 </style></head><body><main>
-<h1>CRIME SCENE</h1><div id="err" role="alert"></div>
+<div class="tape"></div><h1>Crime Scene</h1><div class="tape"></div><div id="err" role="alert"></div>
 <section id="home"><p>Enquête multijoueur, 2 à 6 joueurs, chacun sur son téléphone.</p>
 <input id="name" maxlength="16" placeholder="Ton pseudo">
 <select id="mode"><option value="coop">Coopération</option><option value="versus">Compétition</option></select>
+<select id="vis"><option value="">Partie privée (avec code ou lien)</option><option value="1">Partie ouverte à tous</option></select>
 <button class="go" id="create">Créer une salle</button>
-<input id="code" maxlength="5" placeholder="Code de la salle"><button id="join">Rejoindre</button></section>
+<input id="code" maxlength="5" placeholder="Code de la salle"><button id="join">Rejoindre</button><h2>Parties ouvertes</h2><div id="list"></div></section>
 <section id="room" hidden><div id="timer"></div><div id="view"></div>
-<form id="talk"><h2>Discussion</h2><div id="chat" class="card"></div><input id="msg" maxlength="200" placeholder="Ton message"><button>Envoyer</button></form></section>
+<form id="talk"><h2>Radio de l’équipe</h2><div id="chat" class="card"></div><input id="msg" maxlength="200" placeholder="Ton message"><button>Envoyer</button></form><nav id="nav" hidden></nav></section>
 </main><script>
 const $=id=>document.getElementById(id),esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let ws,state,code,creating,end,suspect,proofs=[],dead=false;
@@ -22,7 +31,7 @@ let token;try{token=sessionStorage.t||(sessionStorage.t=crypto.randomUUID())}cat
 const send=o=>ws?.readyState===1&&ws.send(JSON.stringify(o));
 function connect(){
  ws=new WebSocket(location.origin.replace('http','ws')+'/ws?code='+code);
- ws.onopen=()=>send({type:'join',token,name:$('name').value,mode:$('mode').value,create:creating});
+ ws.onopen=()=>send({type:'join',token,name:$('name').value,mode:$('mode').value,create:creating,open:!!$('vis').value});
  ws.onmessage=e=>{const d=JSON.parse(e.data);if(d.error){$('err').textContent=d.error;if(!state){dead=true;ws.close()}return}
   $('err').textContent='';state=d;creating=false;end=Date.now()+d.left;$('home').hidden=true;$('room').hidden=false;render()};
  ws.onclose=()=>{if(state&&!dead){$('err').textContent='Connexion perdue, reconnexion…';setTimeout(connect,2000)}};
@@ -34,36 +43,65 @@ function enter(create){
  if(code.length!==5)return $('err').textContent='Le code contient 5 lettres.';
  connect();
 }
+async function refresh(){
+ if($('home').hidden||document.hidden)return;
+ try{const l=await(await fetch('/rooms')).json();
+  $('list').innerHTML=l.map(r=>`<button type="button" data-code="${esc(r.code)}">${esc(r.host)} · ${esc(r.title)} · ${r.n}/6</button>`).join('')||'<p>Aucune partie ouverte pour le moment.</p>';
+ }catch{$('list').innerHTML='<p>Liste indisponible.</p>'}
+}
+refresh();setInterval(refresh,5000);
+$('list').onclick=e=>{const b=e.target.closest('[data-code]');if(b){$('code').value=b.dataset.code;enter(false)}};
 $('create').onclick=()=>enter(true);$('join').onclick=()=>enter(false);
 $('code').value=new URLSearchParams(location.search).get('salle')||'';
 $('talk').onsubmit=e=>{e.preventDefault();send({type:'chat',text:$('msg').value});$('msg').value=''};
 const btn=(a,v,t,on,off)=>`<button type="button" class="${on?'on':''}" data-a="${a}" data-v="${v}" ${off?'disabled':''}>${t}</button>`;
+let tab='scene',open=null,seen=0;
+const PINS2=[[232,62],[68,188],[160,188],[160,232],[190,82],[264,44],[264,188]],PINS10=[[190,44],[140,44],[264,188],[232,80],[68,188],[160,188],[188,92],[280,44],[40,92],[264,232]];
+const LOOK={helene:['#6a2530','M18 48Q12 8 36 9T54 48L48 30Q36 16 24 30Z'],nadia:['#4a3b70','M20 40Q14 8 36 10T52 40L46 24H26Z'],hugo:['#6b4a1f','M21 28Q20 6 40 9T51 30Q40 16 21 28Z'],paul:['#33404f','M19 24H53V18Q36 4 19 18Z'],claire:['#5b2d4a','M18 46Q14 10 36 10T54 46L48 52Q52 22 36 22T24 52Z'],emile:['#1f4b6e','M22 26Q24 8 36 9T52 26L46 22H26Z'],sarah:['#2e5a48','M20 60Q10 8 36 10T52 60L46 30Q34 18 26 32Z']};
+const face=id=>`<svg viewBox="0 0 72 90" style="background:${LOOK[id][0]}" aria-hidden="true"><path d="M8 90Q10 62 36 60T64 90Z" fill="#0d121c"/><circle cx="36" cy="36" r="17" fill="#d9b99b"/><path d="${LOOK[id][1]}" fill="#221a16"/></svg>`;
+function scene(s){
+ const room=(x,y,w,ht,t)=>`<rect x="${x}" y="${y}" width="${w}" height="${ht}" fill="#16233a" stroke="#6f8fc0"/><text x="${x+8}" y="${y+17}" fill="#9fb6da" font-size="11">${t}</text>`;
+ const pins=(s.total>7?PINS10:PINS2).map(([x,y],i)=>{const c=s.clues.find(c=>c.i===i);return `<g class="pin" data-a="pin" data-v="${i}"><circle cx="${x}" cy="${y}" r="17" fill="${c?'#f2c230':'#39455c'}" stroke="${open===i?'#fff':'none'}" stroke-width="3"/><text x="${x}" y="${y+5}" text-anchor="middle" font-weight="700" fill="${c?'#111':'#aab'}">${c?i+1:'?'}</text></g>`}).join('');
+ const c=s.clues.find(c=>c.i===open);
+ return `<div class="card"><h2>${s.title}</h2><p>${s.intro}</p></div>
+ <svg class="map" viewBox="0 0 320 260">${room(8,8,200,112,s.rooms[0])}${room(212,8,100,112,s.rooms[1])}${room(8,140,104,112,s.rooms[2])}${room(112,140,100,112,s.rooms[3])}${room(212,140,100,112,s.rooms[4])}
+ <path d="M70 72l30-8 14 12-10 6 18 14-8 6-22-16-14 10z" fill="none" stroke="#efe9dc" stroke-dasharray="4 3"/>${pins}</svg>
+ ${open===null?'<p>Touche un repère. Les « ? » sont chez tes coéquipiers : faites-les partager.</p>':c?evidence(c):'<div class="card">Un coéquipier détient cette pièce.</div>'}`;
+}
+const evidence=c=>`<div class="card paper"><span class="stamp">PIÈCE N° ${c.i+1}</span><h2>${c.title}</h2><p>${c.text}</p>${c.shared?'<b>Versée au dossier commun</b>':btn('share',c.i,'Partager avec l’équipe')}</div>`;
 function render(){
- const s=state;let h='';
- $('talk').hidden=s.phase==='lobby';
+ const s=state;let h='';const play=s.phase==='play';
+ $('nav').hidden=!play;
+ $('talk').hidden=!(s.phase==='end'||play&&tab==='radio');
+ if(tab==='radio')seen=s.chat.length;
  $('chat').innerHTML=s.chat.map(([n,t])=>`<p><b>${esc(n)}</b> : ${esc(t)}</p>`).join('')||'<p>Comparez vos indices ici ou à voix haute.</p>';
+ $('nav').innerHTML=[['scene','Lieux'],['clues','Pièces'],['sus','Suspects'],['radio','Radio'+(s.chat.length>seen?' •':'')],['vote','Accuser']].map(([v,t])=>btn('tab',v,t,tab===v)).join('');
  if(s.phase==='lobby'){
-  h=`<h2>Salle ${code}</h2>${btn('invite','','Copier le lien d’invitation')}<div class="card">${s.players.map(p=>`<p>${esc(p.name)}</p>`).join('')}</div>`+(s.host?btn('start','','Lancer l’enquête',true,s.players.length<2):'<p>En attente de l’hôte.</p>');
- }else if(s.phase==='play'){
-  h=`<h2>Le silence du 402</h2><p>Marc Delcourt, directeur de l’hôtel Varenne, est retrouvé mort dans la chambre 402, verrou fermé de l’intérieur. Décès entre 21 h 30 et 22 h.</p><h2>Indices</h2><p>Chacun n’en détient qu’une partie.</p>`+
-  s.clues.map(c=>`<div class="card"><b>${c.title}</b><p>${c.text}</p>${c.shared?'<p>Partagé avec l’équipe</p>':btn('share',c.i,'Partager')}</div>`).join('')+
-  '<h2>Suspects</h2>'+s.suspects.map(x=>`<div class="card"><b>${x.name}</b><p>${x.role}</p>${x.alibi?`<p>« ${x.alibi} »</p>`:btn('ask',x.id,'Interroger')}${x.confront?`<p>« ${x.confront} »</p>`:x.alibi?btn('confront',x.id,x.canConfront?'Confronter à la preuve':'Confrontation : il manque une preuve partagée',false,!x.canConfront):''}</div>`).join('')+
-  '<h2>Accusation</h2>'+(s.voted?'<p>Vote enregistré. En attente des autres.</p>':s.suspects.map(x=>btn('suspect',x.id,x.name,suspect===x.id)).join('')+'<p>Choisis deux preuves :</p>'+s.clues.map(c=>btn('proof',c.i,c.title,proofs.includes(c.i))).join('')+btn('vote','','Voter (définitif)',true,!suspect||proofs.length!==2));
+  h=`<div class="card paper"><span class="stamp">CONFIDENTIEL</span><h2>Salle ${code}</h2>${s.players.map(p=>`<p>🕵️ ${esc(p.name)}</p>`).join('')}</div>${btn('invite','','Copier le lien d’invitation')}<h2>Affaire</h2>${s.cases.map((t,i)=>btn('case',i,t,s.c===i,!s.host)).join('')}`+(s.host?btn('start','',s.players.length<2?'En attente d’un 2e joueur':'Lancer l’enquête',true,s.players.length<2):'<p>En attente de l’hôte.</p>');
+ }else if(play){
+  if(tab==='scene')h=scene(s);
+  if(tab==='clues')h=s.clues.map(evidence).join('')||'<p>Aucune pièce.</p>';
+  if(tab==='sus')h=s.suspects.map(x=>`<div class="card"><div class="sus">${face(x.id)}<div><h2>${x.name}</h2>${x.role}</div></div>${x.alibi?`<p class="quote">« ${x.alibi} »</p>`:btn('ask',x.id,'Interroger')}${x.confront?`<p class="quote"><span class="stamp">AVEU PARTIEL</span><br>« ${x.confront} »</p>`:x.alibi?btn('confront',x.id,x.canConfront?'Confronter à la preuve':'🔒 Preuve partagée manquante',false,!x.canConfront):''}</div>`).join('');
+  if(tab==='vote')h=s.voted?'<div class="card">Vote scellé. En attente des autres.</div>':'<h2>Le coupable</h2>'+s.suspects.map(x=>btn('suspect',x.id,x.name,suspect===x.id)).join('')+'<h2>${s.need} preuves</h2>'+s.clues.map(c=>btn('proof',c.i,c.title,proofs.includes(c.i))).join('')+btn('vote','','Sceller mon accusation',true,!suspect||proofs.length!==s.need);
  }else{
   const r=s.results;
-  h=`<h2>Coupable : Émile Garnier</h2>${r.team?`<div class="card"><b>${r.team.correct?'Affaire résolue':'L’équipe n’a pas trouvé'}</b><p>Score d’équipe : ${r.team.points}</p></div>`:''}<div class="card">${r.list.map(p=>`<p>${esc(p.name)} : ${p.points} points${p.vote?'':' (pas de vote)'}</p>`).join('')}</div><p>Avec le passe de son trousseau, Émile entre à 21 h 42. Il referme le verrou depuis le couloir avec son cordon tire-câble, puis sort par l’arrière à 21 h 54. Claire et Sarah ont menti sur leur visite, faite avant le meurtre.</p>${btn('again','','Nouvelle salle')}`;
+  h=`<div class="card sus">${face(s.solution.id)}<div><span class="stamp">COUPABLE</span><h2>${s.solution.name}</h2></div></div>${r.team?`<div class="card"><b>${r.team.correct?'Affaire résolue':'L’équipe n’a pas trouvé'}</b><p>Score d’équipe : ${r.team.points}</p></div>`:''}<div class="card">${r.list.map((p,i)=>`<p>${i+1}. ${esc(p.name)} : ${p.points} points${p.vote?'':' (pas de vote)'}</p>`).join('')}</div><div class="card paper">${s.solution.text}</div>${btn('again','','Nouvelle salle')}`;
  }
  $('view').innerHTML=h;
 }
-$('view').onclick=e=>{
- const b=e.target.closest('button');if(!b)return;const {a,v}=b.dataset;
- if(a==='invite'){const u=location.origin+'/?salle='+code;navigator.clipboard.writeText(u).then(()=>b.textContent='Lien copié',()=>b.textContent=u)}
+const act=e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;const {a,v}=b.dataset;
+ if(a==='tab'){tab=v;render();scrollTo(0,0)}
+ else if(a==='pin'){open=+v;render()}
+ else if(a==='invite'){const u=location.origin+'/?salle='+code;navigator.clipboard.writeText(u).then(()=>b.textContent='Lien copié',()=>b.textContent=u)}
+ else if(a==='case')send({type:a,n:+v});
  else if(a==='start')send({type:a});
  else if(a==='share')send({type:a,clue:+v});
  else if(a==='ask'||a==='confront')send({type:'ask',who:v,confront:a==='confront'});
  else if(a==='vote')send({type:a,suspect,proofs});
  else if(a==='again')location.href='/';
- else{if(a==='suspect')suspect=v;else proofs=proofs.includes(+v)?proofs.filter(i=>i!==+v):[...proofs,+v].slice(-2);render()}
+ else{if(a==='suspect')suspect=v;else proofs=proofs.includes(+v)?proofs.filter(i=>i!==+v):[...proofs,+v].slice(-state.need);render()}
 };
+$('view').onclick=$('nav').onclick=act;
 setInterval(()=>{if(state?.phase!=='play')return $('timer').textContent='';const n=Math.max(0,Math.ceil((end-Date.now())/1000));$('timer').textContent=Math.floor(n/60)+':'+String(n%60).padStart(2,'0')},500);
 </script></body></html>

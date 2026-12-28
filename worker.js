@@ -1,4 +1,4 @@
-import {CASES,results} from './game.js';
+import {CASES,results,RIDDLES,clean} from './game.js';
 export default {fetch(req,env){
  const u=new URL(req.url),code=u.searchParams.get('code')||'';
  if(u.pathname==='/rooms')return env.ROOMS.get(env.ROOMS.idFromName('_LOBBY')).fetch(req);
@@ -65,9 +65,15 @@ export class Room{
    if(s.players.length<2)return fail('Il faut au moins 2 joueurs.');
    const order=k.clues.map((_,i)=>[Math.random(),i]).sort((a,b)=>a[0]-b[0]);
    order.forEach(([,c],i)=>s.players[i%s.players.length].clues.push(c));
-   s.phase='play';s.end=Date.now()+k.minutes*6e4;await this.ctx.storage.setAlarm(s.end);
+   s.phase='play';s.end=Date.now()+(k.minutes+5)*6e4;await this.ctx.storage.setAlarm(s.end);
   }else if(!playing)return;
-  else if(m.type==='share'&&p.clues.includes(m.clue)&&!s.shared.includes(m.clue)){s.shared.push(m.clue);p.shared++;}
+  else if(m.type==='solve'&&p.clues.includes(m.clue)){
+   if(p.solved?.includes(m.clue))return;
+   if(Date.now()<(p.wait||0))return fail('Patiente quelques secondes avant de réessayer.');
+   if(RIDDLES[m.clue][1].includes(clean(m.answer)))p.solved=[...(p.solved||[]),m.clue];
+   else{p.err=(p.err||0)+1;p.wait=Date.now()+2e4;await this.save(s);return fail('Mauvaise réponse : −50 XP. Nouvel essai dans 20 secondes.');}
+  }
+  else if(m.type==='share'&&p.solved?.includes(m.clue)&&!s.shared.includes(m.clue)){s.shared.push(m.clue);p.shared++;}
   else if(m.type==='ask'&&Object.hasOwn(k.suspects,m.who)){
    const x=k.suspects[m.who],key=m.who+(m.confront?':c':'');
    if(s.asked.includes(key)||(m.confront&&!s.shared.includes(x.need)))return;
@@ -76,7 +82,7 @@ export class Room{
    const t=String(m.text||'').trim().slice(0,200);if(!t)return;
    s.chat=[...s.chat,[p.name,t]].slice(-40);
   }else if(m.type==='vote'&&!s.votes[p.id]){
-   const pr=[...new Set(m.proofs)].filter(i=>p.clues.includes(i)||s.shared.includes(i));
+   const pr=[...new Set(m.proofs)].filter(i=>p.solved?.includes(i)||s.shared.includes(i));
    if(!Object.hasOwn(k.suspects,m.suspect)||pr.length!==k.need)return fail('Choisis un suspect et le bon nombre de preuves.');
    s.votes[p.id]={suspect:m.suspect,proofs:pr};
    if(Object.keys(s.votes).length===s.players.length)s.phase='end';
@@ -92,7 +98,7 @@ export class Room{
   const k=CASES[s.c||0];
   for(const ws of this.ctx.getWebSockets()){
    const p=s.players.find(p=>p.id===ws.deserializeAttachment());if(!p)continue;
-   const clue=i=>({i,title:k.clues[i][0],text:k.clues[i][1],shared:s.shared.includes(i)});
+   const clue=i=>({i,title:k.clues[i][0],text:s.shared.includes(i)||p.solved?.includes(i)||s.phase==='end'?k.clues[i][1]:null,q:RIDDLES[i][0],shared:s.shared.includes(i)});
    ws.send(JSON.stringify({
     phase:s.phase,c:s.c||0,cases:CASES.map(x=>x.title+' ('+x.level+')'),title:k.title,intro:k.intro,rooms:k.rooms,need:k.need,total:k.clues.length,
     solution:s.phase==='end'?{text:k.solution,id:k.culprit,name:k.suspects[k.culprit].name}:null,mode:s.mode,host:s.players[0].id===p.id,left:s.end?Math.max(0,s.end-Date.now()):0,

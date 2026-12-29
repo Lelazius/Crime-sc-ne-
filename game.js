@@ -56,3 +56,6 @@ export function results(s){
  }
  return {team,list:list.sort((a,b)=>b.points-a.points)};
 }
+
+import {D} from './dossiers.js';
+CASES.forEach(k=>{const x=D[k.title];if(x){k.clues=x.c;k.death=x.d;}});

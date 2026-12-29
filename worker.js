@@ -1,5 +1,12 @@
+import {deal,announce,verdict,view} from './traitor.js';
+const MAX={solo:1,coop:4,traitor:6},MIN={solo:1,coop:2,traitor:3};
 import {CASES,results,RIDDLES,clean} from './game.js';
-export default {fetch(req,env){
+export default {async fetch(req,env){
+ if(new URL(req.url).pathname==='/profile'&&req.method==='POST'){
+  const b=await req.json().catch(()=>({})),id=String(b.account||'');
+  if(id.length<20||id.length>50)return new Response('Compte invalide',{status:400});
+  return env.ROOMS.get(env.ROOMS.idFromName('_P_'+id)).fetch('https://p/profile',{method:'POST',body:JSON.stringify({avatar:b.avatar})});
+ }
  const u=new URL(req.url),code=u.searchParams.get('code')||'';
  if(u.pathname==='/rooms')return env.ROOMS.get(env.ROOMS.idFromName('_LOBBY')).fetch(req);
  if(u.pathname!=='/ws')return env.ASSETS.fetch(req);
@@ -10,6 +17,12 @@ export class Room{
  constructor(ctx,env){this.ctx=ctx;this.env=env;}
  async fetch(req){
   const u=new URL(req.url);
+  if(u.pathname==='/profile'||u.pathname==='/add'){
+   const b=await req.json(),x=await this.ctx.storage.get('profile')||{xp:0,avatar:0};
+   if(u.pathname==='/add')x.xp+=b.xp;
+   else if(Number.isInteger(b.avatar)&&b.avatar>=0&&b.avatar<12&&x.xp>=[0,500,1200,2200,3500,5000,7000,10000,14000,19000,26000,35000][b.avatar])x.avatar=b.avatar;
+   await this.ctx.storage.put('profile',x);return Response.json(x);
+  }
   if(u.pathname!=='/ws'){ // Annuaire des parties ouvertes.
    const list=await this.ctx.storage.get('list')||{};
    if(u.pathname==='/publish'&&req.method==='POST'){
@@ -24,12 +37,21 @@ export class Room{
   return new Response(null,{status:101,webSocket:client});
  }
  async load(){return await this.ctx.storage.get('s');}
- async save(s){await this.ctx.storage.put('s',s);this.broadcast(s);await this.publish(s);}
+ async profile(account,path,body){
+  return (await this.env.ROOMS.get(this.env.ROOMS.idFromName('_P_'+account)).fetch('https://p'+path,{method:'POST',body:JSON.stringify(body)})).json();
+ }
+ async save(s){
+  if(s.phase==='end'&&!s.paid){
+   s.paid=true;
+   const list=s.mode==='traitor'?verdict(s).list:results(s).list;
+   for(const p of s.players){const l=list.find(x=>x.id===p.id||x.name===p.name);if(p.account&&l)await this.profile(p.account,'/add',{xp:s.mode==='solo'?Math.round(l.points/2):l.points});}
+  }
+ await this.ctx.storage.put('s',s);this.broadcast(s);await this.publish(s);}
  async publish(s){
-  if(!s.open)return;
-  const visible=s.phase==='lobby'&&s.players.length>0&&s.players.length<6;
+  if(!s.open||s.mode==='solo')return;
+  const visible=s.phase==='lobby'&&s.players.length>0&&s.players.length<MAX[s.mode];
   await this.env.ROOMS.get(this.env.ROOMS.idFromName('_LOBBY')).fetch('https://lobby/publish',{method:'POST',body:JSON.stringify(
-   {code:s.code,visible,host:s.players[0]?.name,n:s.players.length,title:CASES[s.c||0].title})});
+   {code:s.code,visible,host:s.players[0]?.name,n:s.players.length,max:MAX[s.mode],title:s.mode==='traitor'?'Coupable parmi nous':CASES[s.c||0].title})});
  }
  // Dans une partie ouverte, un joueur qui quitte la salle d’attente libère sa place.
  async webSocketClose(ws){
@@ -46,13 +68,16 @@ export class Room{
   if(m.type==='join'){
    const name=String(m.name||'').trim().slice(0,16),token=String(m.token||'');
    if(token.length<10)return;
-   if(!s){if(!m.create)return fail('Salle introuvable.');s={phase:'lobby',open:!!m.open,code:this.ctx.getTags(ws)[0],mode:m.mode==='versus'?'versus':'coop',players:[],shared:[],asked:[],chat:[],votes:{}};await this.ctx.storage.setAlarm(Date.now()+864e5);}
+   if(!s){if(!m.create)return fail('Salle introuvable.');s={phase:'lobby',open:!!m.open,code:this.ctx.getTags(ws)[0],mode:Object.hasOwn(MAX,m.mode)?m.mode:'coop',players:[],shared:[],asked:[],chat:[],votes:{}};await this.ctx.storage.setAlarm(Date.now()+864e5);}
    let p=s.players.find(p=>p.token===token);
    if(!p){
     if(s.phase!=='lobby')return fail('La partie a déjà commencé.');
-    if(s.players.length>=6)return fail('La salle est complète.');
+    if(s.players.length>=MAX[s.mode])return fail('La salle est complète.');
     if(!name)return fail('Choisis un pseudo.');
-    p={id:crypto.randomUUID().slice(0,8),token,name,clues:[],shared:0};s.players.push(p);
+    while(s.players.some(x=>x.name===name))return fail('Ce pseudo est déjà pris dans la salle.');
+    const account=String(m.account||'').slice(0,50);
+    p={id:crypto.randomUUID().slice(0,8),token,name,clues:[],shared:0,account:account.length>=20?account:null,avatar:0};
+    if(p.account)p.avatar=(await this.profile(p.account,'/profile',{})).avatar;s.players.push(p);
    }
    ws.serializeAttachment(p.id);return this.save(s);
   }
@@ -62,15 +87,22 @@ export class Room{
   const k=CASES[s.c||0];
   if(m.type==='case'&&host&&s.phase==='lobby'&&CASES[m.n]){s.c=m.n;}
   else if(m.type==='start'&&host&&s.phase==='lobby'){
-   if(s.players.length<2)return fail('Il faut au moins 2 joueurs.');
+   if(s.players.length<MIN[s.mode])return fail('Pas assez de joueurs.');
+   if(s.mode==='traitor'){deal(s);s.phase='play';s.end=Date.now()+36e4;await this.ctx.storage.setAlarm(s.end);return this.save(s);}
    const order=k.clues.map((_,i)=>[Math.random(),i]).sort((a,b)=>a[0]-b[0]);
    order.forEach(([,c],i)=>s.players[i%s.players.length].clues.push(c));
    s.phase='play';s.end=Date.now()+(k.minutes+5)*6e4;await this.ctx.storage.setAlarm(s.end);
   }else if(!playing)return;
+  else if(s.mode==='traitor'&&m.type!=='chat'){
+   if(m.type==='share'){if(!announce(s,p,m.clue,!!m.fake))return;}
+   else if(m.type==='vote'&&!s.votes[p.id]&&m.suspect!==p.id&&s.players.some(x=>x.id===m.suspect)){
+    s.votes[p.id]={suspect:m.suspect};if(Object.keys(s.votes).length===s.players.length)s.phase='end';
+   }else return;
+  }
   else if(m.type==='solve'&&p.clues.includes(m.clue)){
    if(p.solved?.includes(m.clue))return;
    if(Date.now()<(p.wait||0))return fail('Patiente quelques secondes avant de réessayer.');
-   if(RIDDLES[m.clue][1].includes(clean(m.answer)))p.solved=[...(p.solved||[]),m.clue];
+   if(RIDDLES[m.clue][1].includes(clean(m.answer))){p.solved=[...(p.solved||[]),m.clue];if(s.mode==='solo'&&!s.shared.includes(m.clue))s.shared.push(m.clue);}
    else{p.err=(p.err||0)+1;p.wait=Date.now()+2e4;await this.save(s);return fail('Mauvaise réponse : −50 XP. Nouvel essai dans 20 secondes.');}
   }
   else if(m.type==='share'&&p.solved?.includes(m.clue)&&!s.shared.includes(m.clue)){s.shared.push(m.clue);p.shared++;}
@@ -99,7 +131,10 @@ export class Room{
   for(const ws of this.ctx.getWebSockets()){
    const p=s.players.find(p=>p.id===ws.deserializeAttachment());if(!p)continue;
    const clue=i=>({i,title:k.clues[i][0],text:s.shared.includes(i)||p.solved?.includes(i)||s.phase==='end'?k.clues[i][1]:null,q:RIDDLES[i][0],shared:s.shared.includes(i)});
-   ws.send(JSON.stringify({
+   const base={phase:s.phase,mode:s.mode,min:MIN[s.mode],max:MAX[s.mode],host:s.players[0].id===p.id,left:s.end?Math.max(0,s.end-Date.now()):0,
+    players:s.players.map(x=>({name:x.name,avatar:x.avatar,voted:!!s.votes[x.id]})),voted:!!s.votes[p.id],chat:s.chat};
+   if(s.mode==='traitor'&&s.phase!=='lobby'){ws.send(JSON.stringify({...base,...view(s,p)}));continue;}
+   ws.send(JSON.stringify({...base,
     phase:s.phase,c:s.c||0,cases:CASES.map(x=>x.title+' ('+x.level+')'),title:k.title,intro:k.intro,rooms:k.rooms,need:k.need,total:k.clues.length,
     solution:s.phase==='end'?{text:k.solution,id:k.culprit,name:k.suspects[k.culprit].name}:null,mode:s.mode,host:s.players[0].id===p.id,left:s.end?Math.max(0,s.end-Date.now()):0,
     players:s.players.map(x=>({name:x.name,voted:!!s.votes[x.id]})),

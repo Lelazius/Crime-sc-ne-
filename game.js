@@ -59,3 +59,17 @@ export function results(s){
 
 import {D} from './dossiers.js';
 CASES.forEach(k=>{const x=D[k.title];if(x){k.clues=x.c;k.death=x.d;}});
+
+const X=(name,role,alibi,need,confront)=>({name,role,alibi,need,confront});
+CASES.push({title:'Les quatre invités',level:'Expert',minutes:15,culprit:'diane',proofs:[0,1,2,4,5],need:3,
+intro:'Soir d’orage au manoir. Le collectionneur est retrouvé mort dans sa bibliothèque fermée à clé. Un seul invité remplit toutes les conditions.',
+rooms:['BIBLIOTHÈQUE','SALON DE MUSIQUE','JARDIN','SALLE À MANGER','HALL'],death:['21:10','Mort vers 21 h 10'],
+solution:'Il faut une clé (pas Côme), être gaucher (pas Adèle) et être à l’intérieur (pas Basile). Il reste Diane, qui mentait sur le piano.',
+clues:[['Constat du médecin','Le coup a été porté par une personne gauchère.','21:10'],['Les clés','La porte est refermée à clé. Seuls Adèle, Basile et Diane en ont une.','21:20'],['Le dîner','Adèle est droitière. Basile, Côme et Diane sont gauchers.','20:00'],['L’orage','Il pleut à verse. Le tapis de la bibliothèque est pourtant parfaitement sec.','20:45'],['Manteau trempé','Le jardinier a vu Basile dehors sans interruption jusqu’à 21 h 25.','20:50'],['Le piano','Le piano est fermé à clé depuis le dîner : personne n’a pu en jouer.','20:30'],['Lettre','Côme avait menacé le collectionneur la semaine dernière.']],
+suspects:{adele:X('Adèle Fontaine','Nièce.','Je lisais dans ma chambre.',2,'Je ne sais même pas me servir de ma main gauche.'),basile:X('Basile Morin','Notaire.','Je n’ai pas bougé du salon.',4,'Je fumais au jardin, je voulais le cacher.'),come:X('Côme Aubry','Rival.','Je ne lui voulais aucun mal.',6,'La lettre est de moi, mais je n’ai pas de clé.'),diane:X('Diane Vasseur','Secrétaire.','Je jouais du piano au salon.',5,'J’ai dû confondre avec un autre soir.')}},
+{title:'La nuit du coffre',level:'Expert',minutes:15,culprit:'jade',proofs:[0,1,2,4,5],need:3,
+intro:'Le directeur d’une banque est retrouvé mort dans la salle des coffres. Croisez les accès, les distances et les heures.',
+rooms:['SALLE DES COFFRES','BUREAUX','PARKING','SURVEILLANCE','HALL'],death:['02:00','Mort vers 2 h du matin'],
+solution:'Il faut connaître le code (pas Igor) et être sur place à 2 h (ni Farid ni Gina). Jade a pris le badge de Farid.',
+clues:[['Le code','Le coffre est ouvert avec le code, connu seulement de Farid, Gina et Jade.','01:58'],['Caméra de la gare','Farid est filmé à 40 km de la banque.','01:50'],['Badge de Farid','Son badge ouvre la banque alors qu’il est loin : quelqu’un l’utilise.','01:55'],['Taxi de Gina','Gina rentre chez elle, à 15 minutes de la banque.','01:20'],['La voisine','Elle voit Gina sur son balcon sans interruption jusqu’à 2 h 30.','01:30'],['Montre connectée','La montre de Jade compte 1 800 pas pendant qu’elle dit dormir.','01:45'],['Dispute','Igor s’est disputé avec le directeur à midi.','12:00']],
+suspects:{farid:X('Farid Benali','Caissier principal.','Je dormais chez moi.',1,'J’étais à la gare. J’avais laissé mon badge au bureau.'),gina:X('Gina Lopez','Adjointe.','Je suis rentrée tard.',3,'Le taxi m’a déposée à 1 h 20 et je ne suis pas ressortie.'),igor:X('Igor Petrov','Agent d’entretien.','Je n’ai rien à voir là-dedans.',6,'On s’est disputés, mais je n’ai jamais eu le code.'),jade:X('Jade Nguyen','Responsable des coffres.','J’ai dormi toute la nuit.',5,'Je fais parfois des insomnies.')}});

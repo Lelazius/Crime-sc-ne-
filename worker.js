@@ -16,7 +16,7 @@ export default {async fetch(req,env){
  if(new URL(req.url).pathname==='/profile'&&req.method==='POST'){
   const b=await req.json().catch(()=>({})),id=String(b.account||'');
   if(id.length<20||id.length>50)return new Response('Compte invalide',{status:400});
-  return env.ROOMS.get(env.ROOMS.idFromName('_P_'+id)).fetch('https://p/profile',{method:'POST',body:JSON.stringify({avatar:b.avatar})});
+  return env.ROOMS.get(env.ROOMS.idFromName('_P_'+id)).fetch('https://p/profile',{method:'POST',body:JSON.stringify({avatar:b.avatar,look:b.look})});
  }
  const u=new URL(req.url),code=u.searchParams.get('code')||'';
  if(u.pathname==='/rooms')return env.ROOMS.get(env.ROOMS.idFromName('_LOBBY')).fetch(req);
@@ -33,6 +33,7 @@ export class Room{
    const b=await req.json(),x=await this.ctx.storage.get('profile')||{xp:0,avatar:0};
    if(u.pathname==='/add'){x.xp+=b.xp;if(b.name)x.name=b.name;if(b.title){x.done=x.done||{};x.done[b.title]=x.done[b.title]||b.solved;}}
    else if(Number.isInteger(b.avatar)&&b.avatar>=0&&b.avatar<12&&x.xp>=[0,500,1200,2200,3500,5000,7000,10000,14000,19000,26000,35000][b.avatar])x.avatar=b.avatar;
+   if(Array.isArray(b.look)&&b.look.length===3&&b.look.every(v=>Number.isInteger(v)&&v>=0&&v<4))x.look=b.look;
    await this.ctx.storage.put('profile',x);return Response.json(x);
   }
   if(u.pathname!=='/ws'){ // Annuaire des parties ouvertes.
@@ -89,7 +90,7 @@ export class Room{
     while(s.players.some(x=>x.name===name))return fail('Ce pseudo est déjà pris dans la salle.');
     const account=String(m.account||'').slice(0,50);
     p={id:crypto.randomUUID().slice(0,8),token,name,clues:[],shared:0,account:account.length>=20?account:null,avatar:0};
-    if(p.account){const x=await this.profile(p.account,'/profile',{});p.avatar=x.avatar;p.done=x.done||{};}s.players.push(p);
+    if(p.account){const x=await this.profile(p.account,'/profile',{});p.avatar=x.avatar;p.xp=x.xp;p.look=x.look;p.done=x.done||{};}s.players.push(p);
    }
    ws.serializeAttachment(p.id);return this.save(s);
   }
@@ -114,7 +115,7 @@ export class Room{
   else if(m.type==='solve'&&p.clues.includes(m.clue)){
    if(p.solved?.includes(m.clue))return;
    if(Date.now()<(p.wait||0))return fail('wait',{clue:m.clue,wait:p.wait-Date.now()});
-   if(s.riddles[m.clue][1].includes(clean(m.answer))){p.solved=[...(p.solved||[]),m.clue];if(s.mode==='solo'&&!s.shared.includes(m.clue))s.shared.push(m.clue);}
+   if(s.riddles[m.clue][1].some(a=>clean(a)===clean(m.answer))){p.solved=[...(p.solved||[]),m.clue];if(s.mode==='solo'&&!s.shared.includes(m.clue))s.shared.push(m.clue);}
    else{p.err=(p.err||0)+1;p.wait=Date.now()+15e3;s.riddles[m.clue]=newRiddle(s.riddles[m.clue][0]);await this.save(s);return fail('wrong',{clue:m.clue,wait:15e3});}
   }
   else if(m.type==='share'&&p.solved?.includes(m.clue)&&!s.shared.includes(m.clue)){s.shared.push(m.clue);p.shared++;}
@@ -144,7 +145,7 @@ export class Room{
    const p=s.players.find(p=>p.id===ws.deserializeAttachment());if(!p)continue;
    const clue=i=>({i,title:k.clues[i][0],time:s.shared.includes(i)||p.solved?.includes(i)||s.phase==='end'?k.clues[i][2]:null,text:s.shared.includes(i)||p.solved?.includes(i)||s.phase==='end'?k.clues[i][1]:null,q:s.riddles?.[i]?.[0],choices:s.riddles?.[i]?.[2]||[],shared:s.shared.includes(i)});
    const base={phase:s.phase,mode:s.mode,min:MIN[s.mode],max:MAX[s.mode],host:s.players[0].id===p.id,left:s.end?Math.max(0,s.end-Date.now()):0,
-    players:s.players.map(x=>({name:x.name,avatar:x.avatar,voted:!!s.votes[x.id]})),voted:!!s.votes[p.id],chat:s.chat};
+    players:s.players.map(x=>({name:x.name,avatar:x.avatar,xp:x.xp||0,look:x.look,voted:!!s.votes[x.id]})),voted:!!s.votes[p.id],chat:s.chat};
    if(s.mode==='traitor'&&s.phase!=='lobby'){ws.send(JSON.stringify({...base,...view(s,p)}));continue;}
    ws.send(JSON.stringify({...base,
     phase:s.phase,c:s.c||0,cases:CASES.map((x,i)=>({i,title:x.title,level:x.level,done:p.done?.[x.title]})),title:k.title,intro:k.intro,death:k.death,rooms:k.rooms,need:k.need,total:k.clues.length,

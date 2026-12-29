@@ -25,7 +25,7 @@ export function verdict(s){
 }
 export function view(s,p){
  return {role:p.id===s.culprit?'coupable':'enquêteur',
-  cards:s.players.map(x=>({id:x.id,name:x.name,avatar:x.avatar,traits:x.traits.map((v,a)=>`${T[a][0]} : ${T[a][1][v]}`)})),
+  cards:s.players.map(x=>({id:x.id,name:x.name,avatar:x.avatar,xp:x.xp||0,look:x.look,traits:x.traits.map((v,a)=>`${T[a][0]} : ${T[a][1][v]}`)})),
   me:p.id,hand:p.hand.map((h,i)=>({i,text:say(h.c),used:h.used})),board:s.board,
   results:s.phase==='end'?verdict(s):null};
 }

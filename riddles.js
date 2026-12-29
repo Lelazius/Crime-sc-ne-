@@ -11,4 +11,11 @@ const G=[
 ()=>{const c=n(2,8),a=c*2,b=n(1,9);return [`Code à 3 chiffres : le 1er est le double du 3e, le 3e vaut ${Math.min(c,4)}, le 2e vaut ${b}. Quel est le code ?`,`${Math.min(c,4)*2}${b}${Math.min(c,4)}`]},
 ()=>{const t=n(3,9)*10,d=n(2,8);return [`Un père et sa fille ont ${t} ans à eux deux, et il a ${t-2*d} ans de plus qu’elle. Quel âge a la fille ?`,d]},
 ()=>{const h=n(1,11);return [`Quel angle, en degrés, forment les aiguilles à ${h} h pile (le plus petit) ?`,Math.min(h,12-h)*30]}];
-export const makeRiddles=count=>mix(G).slice(0,count).map(g=>{const [q,a]=g();return [q,[String(a)]]});
+// Quatre choix : la bonne réponse et trois leurres proches.
+function choices(a){
+ const out=new Set([String(a)]);
+ if(typeof a==='string'&&!/^\d+$/.test(a))for(const w of mix(['clef','preuve','mobile','alibi','suspect','poison','indice']))out.size<4&&out.add(w);
+ else while(out.size<4){const v=+a+one([-1,1])*n(1,typeof a==='string'?30:6);if(v>0)out.add(String(v));}
+ return mix([...out]);
+}
+export const makeRiddles=count=>mix(G).slice(0,count).map(g=>{const [q,a]=g();return [q,[String(a)],choices(a)]});

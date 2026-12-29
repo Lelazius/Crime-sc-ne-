@@ -1,6 +1,7 @@
+import {makeRiddles} from './riddles.js';
 import {deal,announce,verdict,view} from './traitor.js';
 const MAX={solo:1,coop:4,traitor:6},MIN={solo:1,coop:2,traitor:3};
-import {CASES,results,RIDDLES,clean} from './game.js';
+import {CASES,results,clean} from './game.js';
 export default {async fetch(req,env){
  if(new URL(req.url).pathname==='/profile'&&req.method==='POST'){
   const b=await req.json().catch(()=>({})),id=String(b.account||'');
@@ -91,7 +92,7 @@ export class Room{
    if(s.mode==='traitor'){deal(s);s.phase='play';s.end=Date.now()+36e4;await this.ctx.storage.setAlarm(s.end);return this.save(s);}
    const order=k.clues.map((_,i)=>[Math.random(),i]).sort((a,b)=>a[0]-b[0]);
    order.forEach(([,c],i)=>s.players[i%s.players.length].clues.push(c));
-   s.phase='play';s.end=Date.now()+(k.minutes+5)*6e4;await this.ctx.storage.setAlarm(s.end);
+   s.riddles=makeRiddles(k.clues.length);s.phase='play';s.end=Date.now()+(k.minutes+5)*6e4;await this.ctx.storage.setAlarm(s.end);
   }else if(!playing)return;
   else if(s.mode==='traitor'&&m.type!=='chat'){
    if(m.type==='share'){if(!announce(s,p,m.clue,!!m.fake))return;}
@@ -102,8 +103,8 @@ export class Room{
   else if(m.type==='solve'&&p.clues.includes(m.clue)){
    if(p.solved?.includes(m.clue))return;
    if(Date.now()<(p.wait||0))return fail('Patiente quelques secondes avant de réessayer.');
-   if(RIDDLES[m.clue][1].includes(clean(m.answer))){p.solved=[...(p.solved||[]),m.clue];if(s.mode==='solo'&&!s.shared.includes(m.clue))s.shared.push(m.clue);}
-   else{p.err=(p.err||0)+1;p.wait=Date.now()+2e4;await this.save(s);return fail('Mauvaise réponse : −50 XP. Nouvel essai dans 20 secondes.');}
+   if(s.riddles[m.clue][1].includes(clean(m.answer))){p.solved=[...(p.solved||[]),m.clue];if(s.mode==='solo'&&!s.shared.includes(m.clue))s.shared.push(m.clue);}
+   else{p.err=(p.err||0)+1;p.wait=Date.now()+1e4;await this.save(s);return fail('Mauvaise réponse : −50 XP. Nouvel essai dans 10 secondes.');}
   }
   else if(m.type==='share'&&p.solved?.includes(m.clue)&&!s.shared.includes(m.clue)){s.shared.push(m.clue);p.shared++;}
   else if(m.type==='ask'&&Object.hasOwn(k.suspects,m.who)){
@@ -130,7 +131,7 @@ export class Room{
   const k=CASES[s.c||0];
   for(const ws of this.ctx.getWebSockets()){
    const p=s.players.find(p=>p.id===ws.deserializeAttachment());if(!p)continue;
-   const clue=i=>({i,title:k.clues[i][0],text:s.shared.includes(i)||p.solved?.includes(i)||s.phase==='end'?k.clues[i][1]:null,q:RIDDLES[i][0],shared:s.shared.includes(i)});
+   const clue=i=>({i,title:k.clues[i][0],text:s.shared.includes(i)||p.solved?.includes(i)||s.phase==='end'?k.clues[i][1]:null,q:s.riddles?.[i]?.[0],shared:s.shared.includes(i)});
    const base={phase:s.phase,mode:s.mode,min:MIN[s.mode],max:MAX[s.mode],host:s.players[0].id===p.id,left:s.end?Math.max(0,s.end-Date.now()):0,
     players:s.players.map(x=>({name:x.name,avatar:x.avatar,voted:!!s.votes[x.id]})),voted:!!s.votes[p.id],chat:s.chat};
    if(s.mode==='traitor'&&s.phase!=='lobby'){ws.send(JSON.stringify({...base,...view(s,p)}));continue;}

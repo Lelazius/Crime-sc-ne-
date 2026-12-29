@@ -28,9 +28,10 @@ input,select{font-size:16px}
 <input id="name" maxlength="16" placeholder="Ton pseudo">
 <select id="mode"><option value="solo">Solo</option><option value="coop">Coopération (2 à 4)</option><option value="traitor">Coupable parmi nous (3 à 6)</option></select>
 <select id="vis"><option value="">Partie privée (avec code ou lien)</option><option value="1">Partie ouverte à tous</option></select>
+<details class="card" id="help1"><summary><b>❓ Comment jouer ?</b></summary><h2>Solo et coopération</h2><p>1. Résous les énigmes pour lire tes indices (erreur : −50 XP et 15 s d’attente).</p><p>2. En équipe, partage tes indices.</p><p>3. Interroge les suspects, puis confronte-les aux preuves partagées.</p><p>4. Accuse un suspect avec le nombre de preuves demandé.</p><h2>Coupable parmi nous (3 à 6)</h2><p><b>L’un de vous est le meurtrier</b>, tiré au sort. Lui seul le sait.</p><p>1. Chaque joueur a une veste, des chaussures et un objet, visibles par tous.</p><p>2. Tu reçois des indices secrets. Touche « Annoncer » pour les mettre au tableau.</p><p>3. Le coupable peut annoncer un mensonge.</p><p>4. Exemple : « pas de veste rouge » et « pas de veste noire » désignent une veste verte, si personne n’a menti.</p><p>5. Chacun vote une fois, en 6 minutes maximum.</p><p>Voter pour le coupable : 600 XP. Il est démasqué si plus de la moitié des autres votent contre lui ; sinon il gagne 1000 XP.</p></details>
 <button class="go" id="create">Créer une salle</button>
 <input id="code" maxlength="5" placeholder="Code de la salle"><button id="join">Rejoindre</button><h2>Parties ouvertes</h2><div id="list"></div></section>
-<section id="room" hidden><div id="top"><div id="timer"></div><nav id="nav" hidden></nav></div><div id="view"></div>
+<section id="room" hidden><div id="top"><div id="timer"></div><nav id="nav" hidden></nav></div><details class="card" id="help2"><summary><b>❓ Comment jouer ?</b></summary><div></div></details><div id="view"></div>
 <form id="talk"><h2>Radio de l’équipe</h2><div id="chat" class="card"></div><input id="msg" maxlength="200" placeholder="Ton message"><button>Envoyer</button></form></section>
 </main><script>
 const $=id=>document.getElementById(id),esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -103,6 +104,7 @@ async function sign(register){
   if(d.error){$('aerr').hidden=false;$('aerr').textContent=d.error}else setAcc(d.account);
  }catch{$('aerr').hidden=false;$('aerr').textContent='Connexion impossible.'}
 }
+const RULES={"coop": "<h2>Solo et coopération</h2><p>1. Résous les énigmes pour lire tes indices (erreur : −50 XP et 15 s d’attente).</p><p>2. En équipe, partage tes indices.</p><p>3. Interroge les suspects, puis confronte-les aux preuves partagées.</p><p>4. Accuse un suspect avec le nombre de preuves demandé.</p>", "traitor": "<h2>Coupable parmi nous (3 à 6)</h2><p><b>L’un de vous est le meurtrier</b>, tiré au sort. Lui seul le sait.</p><p>1. Chaque joueur a une veste, des chaussures et un objet, visibles par tous.</p><p>2. Tu reçois des indices secrets. Touche « Annoncer » pour les mettre au tableau.</p><p>3. Le coupable peut annoncer un mensonge.</p><p>4. Exemple : « pas de veste rouge » et « pas de veste noire » désignent une veste verte, si personne n’a menti.</p><p>5. Chacun vote une fois, en 6 minutes maximum.</p><p>Voter pour le coupable : 600 XP. Il est démasqué si plus de la moitié des autres votent contre lui ; sinon il gagne 1000 XP.</p>"};
 function renderT(s){
  const r=s.results;$('nav').hidden=true;$('talk').hidden=false;
  $('chat').innerHTML=s.chat.map(([n,t])=>`<p><b>${esc(n)}</b> : ${esc(t)}</p>`).join('')||'<p>Interrogez-vous ici.</p>';
@@ -186,7 +188,9 @@ function scene(s){
 }
 const evidence=c=>`<div class="card paper"><span class="stamp">PIÈCE N° ${c.i+1}</span><h2>${c.title}</h2>${c.text?`<p>${c.text}</p>${c.shared?'<b>✓ Versée au dossier commun</b>':btn('share',c.i,'Partager avec l’équipe')}`:`<p><b>🔒 Indice verrouillé.</b> ${c.q}</p>${c.choices.map((x,k)=>btn('solve',c.i+':'+k,x.toUpperCase())).join('')}${wrong?.clue===c.i?`<p class="bad" id="bad" role="alert">${badText()}</p>`:''}`}</div>`;
 function render(){
- const s=state;let h='';const play=s.phase==='play';
+ const s=state;
+ if($('help2').dataset.mode!==s.mode){$('help2').dataset.mode=s.mode;$('help2').querySelector('div').innerHTML=s.mode==='traitor'?RULES.traitor:RULES.coop;}
+let h='';const play=s.phase==='play';
  $('nav').hidden=!play;
  $('talk').hidden=!(s.phase==='end'||play&&tab==='radio');
  if(tab==='radio')seen=s.chat.length;

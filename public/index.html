@@ -20,6 +20,7 @@ nav button{flex:1;min-width:0;font-size:11px;letter-spacing:0;overflow:hidden}
 input,select{font-size:16px}
 #top{position:sticky;top:0;z-index:5;background:#07090f;padding-top:env(safe-area-inset-top)}
 #timer{position:static}nav{position:static;padding:4px 0 6px}main{padding-bottom:40px}
+.cop{width:40px;height:40px;vertical-align:middle}.hero{text-align:center}.hero .cop{width:170px;height:170px}[data-av]{padding:4px}[data-av] .cop{width:100%;height:auto}
 </style></head><body><main>
 <div class="tape"></div><h1>Crime Scene</h1><div class="tape"></div><div id="err" role="alert"></div>
 <section id="home"><p>Enquête multijoueur, Seul ou à plusieurs.</p><div id="me" class="card"></div><p></p>
@@ -60,12 +61,31 @@ $('list').onclick=e=>{const b=e.target.closest('[data-code]');if(b){$('code').va
 $('create').onclick=()=>enter(true);$('join').onclick=()=>enter(false);
 $('code').value=new URLSearchParams(location.search).get('salle')||'';
 $('talk').onsubmit=e=>{e.preventDefault();send({type:'chat',text:$('msg').value});$('msg').value=''};
-const AV=['🕵️','🔦','👮','🔎','🐕','🦊','🦅','🐺','🐆','🦉','🐉','👑'],GR=[['Recrue',0],['Stagiaire',500],['Agent',1200],['Brigadier',2200],['Enquêteur',3500],['Inspecteur',5000],['Lieutenant',7000],['Capitaine',10000],['Commandant',14000],['Commissaire',19000],['Maître détective',26000],['Légende',35000]];
+// Policier évolutif : uniforme, casquette, galons, étoiles et lauriers selon le grade n (0 à 11).
+function cop(n){
+ const u=['#6fa8dc','#5b93cc','#3f7ab8','#33699f','#2b5785','#24476e','#1e3a5c','#19304d','#14263d','#101d30','#0b1422','#08080c'][n];
+ const m=n<4?'#c98a52':n<8?'#d5dde6':'#f2c230';
+ const P=(d,f,x='')=>`<path d="${d}" fill="${f}" ${x}/>`,C=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
+ const star=(x,y)=>P(`M${x} ${y-4}l1.2 2.7 3 .3-2.2 2 .6 3-2.6-1.6-2.6 1.6.6-3-2.2-2 3-.3z`,m);
+ let s=C(50,50,50,n<6?'#22304a':n<9?'#3a2f55':'#5a1f2a');
+ if(n>8)for(let a=0;a<12;a++)s+=P('M50 50L46 2H54Z','#f2c23022',`transform="rotate(${a*30} 50 50)"`);
+ s+=P('M10 92Q14 66 37 64L50 72 63 64Q86 66 90 92Q50 108 10 92Z',u)+P('M41 63L50 76 59 63Z','#eef3f8')+P('M48 70h4l3 16-5 6-5-6z','#111a2a');
+ s+=P('M43 52h14v13l-7 6-7-6z','#d9a77f')+C(32,44,4,'#e8ba93')+C(68,44,4,'#e8ba93')+P('M32 34H68V46Q66 63 50 65Q34 63 32 46Z','#f0c7a0');
+ s+=C(42,44,2.4,'#1b1b22')+C(58,44,2.4,'#1b1b22')+P('M43 54q7 5 14 0','none','stroke="#8a4b3a" stroke-width="2" stroke-linecap="round"')+P('M37 39l9-1M54 38l9 1','none','stroke="#3a281e" stroke-width="2"');
+ s+=P('M28 27Q30 8 50 7T72 27Z',u)+P('M29 25H71V33H29Z',n<6?'#111a2a':m)+P('M30 33Q50 27 70 33Q50 42 30 33Z','#0a0d14')+P('M50 12l7 4-2 8-5 4-5-4-2-8z',m);
+ s+=P('M64 74l9 2-2 9-5 4-4-5z',m);
+ for(let k=0;k<Math.min(4,n-1)&&n<6;k++)s+=P(`M20 ${82-k*5}l8 4 8-4`,'none',`stroke="${m}" stroke-width="3"`);
+ if(n>=6)for(let k=0,q=n<9?n-5:n-8;k<q;k++)s+=star(20+k*7,76-k*2)+star(80-k*7,76-k*2);
+ if(n>=9)s+=P('M33 30Q22 22 27 12M67 30Q78 22 73 12','none','stroke="#f2c230" stroke-width="3" stroke-dasharray="3 2"');
+ if(n===11)s+=P('M36 9l-2-9 9 5 7-6 7 6 9-5-2 9z','#ffd84d');
+ return `<svg class="cop" viewBox="0 0 100 100" role="img" aria-label="Policier, niveau ${n+1}">${s}</svg>`;
+}
+const AV=Array.from({length:12},(_,i)=>cop(i)),GR=[['Recrue',0],['Stagiaire',500],['Agent',1200],['Brigadier',2200],['Enquêteur',3500],['Inspecteur',5000],['Lieutenant',7000],['Capitaine',10000],['Commandant',14000],['Commissaire',19000],['Maître détective',26000],['Légende',35000]];
 let account;try{account=localStorage.acc||(localStorage.acc=crypto.randomUUID())}catch{account=crypto.randomUUID()}
 async function profile(avatar){
  try{const x=await(await fetch('/profile',{method:'POST',body:JSON.stringify({account,avatar})})).json();
   const g=GR.filter(g=>x.xp>=g[1]).length-1,next=GR[g+1];
-  $('me').innerHTML=`<h2>${AV[x.avatar]} ${GR[g][0]} · ${x.xp} XP</h2><progress style="width:100%" max="${next?next[1]-GR[g][1]:1}" value="${next?x.xp-GR[g][1]:1}"></progress><p>${next?`Encore ${next[1]-x.xp} XP pour devenir ${next[0]} et débloquer ${AV[g+1]}`:'Grade maximal'}</p><div style="display:flex;gap:4px">${AV.map((a,i)=>`<button type="button" data-av="${i}" class="${i===x.avatar?'on':''}" ${x.xp<GR[i][1]?'disabled':''}>${x.xp<GR[i][1]?'🔒':a}</button>`).join('')}</div><button type="button" data-acc="copy">Copier mon code de compte</button><input id="restore" placeholder="Coller un code de compte"><button type="button" data-acc="load">Retrouver mon compte</button>`;
+  $('me').innerHTML=`<div class="hero">${AV[x.avatar]}</div><h2>${GR[g][0]} · ${x.xp} XP</h2><progress style="width:100%" max="${next?next[1]-GR[g][1]:1}" value="${next?x.xp-GR[g][1]:1}"></progress><p>${next?`Encore ${next[1]-x.xp} XP pour devenir ${next[0]} et débloquer ${AV[g+1]}`:'Grade maximal'}</p><div style="display:flex;gap:4px">${AV.map((a,i)=>`<button type="button" data-av="${i}" class="${i===x.avatar?'on':''}" ${x.xp<GR[i][1]?'disabled':''}>${x.xp<GR[i][1]?'🔒':a}</button>`).join('')}</div><button type="button" data-acc="copy">Copier mon code de compte</button><input id="restore" placeholder="Coller un code de compte"><button type="button" data-acc="load">Retrouver mon compte</button>`;
  }catch{$('me').textContent='Compte indisponible.'}
 }
 $('me').onclick=e=>{const b=e.target.closest('button');if(!b)return;

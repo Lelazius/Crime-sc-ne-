@@ -150,7 +150,6 @@ export class Room{
    ws.send(JSON.stringify({...base,
     phase:s.phase,c:s.c||0,cases:CASES.map((x,i)=>({i,title:x.title,level:x.level,done:p.done?.[x.title]})),title:k.title,intro:k.intro,death:k.death,rooms:k.rooms,need:k.need,total:k.clues.length,
     solution:s.phase==='end'?{text:k.solution,id:k.culprit,name:k.suspects[k.culprit].name}:null,mode:s.mode,host:s.players[0].id===p.id,left:s.end?Math.max(0,s.end-Date.now()):0,
-    players:s.players.map(x=>({name:x.name,voted:!!s.votes[x.id]})),
     clues:[...new Set([...p.clues,...s.shared])].map(clue),voted:!!s.votes[p.id],chat:s.chat,
     suspects:Object.entries(k.suspects).map(([id,x])=>({id,name:x.name,role:x.role,
      alibi:s.asked.includes(id)?x.alibi:null,confront:s.asked.includes(id+':c')?x.confront:null,canConfront:s.shared.includes(x.need)})),

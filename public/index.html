@@ -87,15 +87,22 @@ let account;try{account=localStorage.acc||(localStorage.acc=crypto.randomUUID())
 async function profile(avatar){
  try{const x=await(await fetch('/profile',{method:'POST',body:JSON.stringify({account,avatar})})).json();
   const g=GR.filter(g=>x.xp>=g[1]).length-1,next=GR[g+1];
-  $('me').innerHTML=`<div class="hero">${AV[x.avatar]}</div><h2>${GR[g][0]} · ${x.xp} XP</h2><progress style="width:100%" max="${next?next[1]-GR[g][1]:1}" value="${next?x.xp-GR[g][1]:1}"></progress><p>${next?`Encore ${next[1]-x.xp} XP pour devenir ${next[0]} et débloquer ${AV[g+1]}`:'Grade maximal'}</p><div style="display:flex;gap:4px">${AV.map((a,i)=>`<button type="button" data-av="${i}" class="${i===x.avatar?'on':''}" ${x.xp<GR[i][1]?'disabled':''}>${x.xp<GR[i][1]?'🔒':a}</button>`).join('')}</div>${Object.entries(x.done||{}).map(([t,ok])=>`<p class="done">${ok?'🏆 Résolue':'✓ Terminée'} : ${esc(t)}</p>`).join('')}<button type="button" data-acc="copy">Copier mon code de compte</button><input id="restore" placeholder="Coller un code de compte"><button type="button" data-acc="load">Retrouver mon compte</button>`;
+  $('me').innerHTML=`<div class="hero">${AV[x.avatar]}</div><h2>${GR[g][0]} · ${x.xp} XP</h2><progress style="width:100%" max="${next?next[1]-GR[g][1]:1}" value="${next?x.xp-GR[g][1]:1}"></progress><p>${next?`Encore ${next[1]-x.xp} XP pour devenir ${next[0]} et débloquer ${AV[g+1]}`:'Grade maximal'}</p><div style="display:flex;gap:4px">${AV.map((a,i)=>`<button type="button" data-av="${i}" class="${i===x.avatar?'on':''}" ${x.xp<GR[i][1]?'disabled':''}>${x.xp<GR[i][1]?'🔒':a}</button>`).join('')}</div>${Object.entries(x.done||{}).map(([t,ok])=>`<p class="done">${ok?'🏆 Résolue':'✓ Terminée'} : ${esc(t)}</p>`).join('')}${x.name?`<p>Connecté : <b>${esc(x.name)}</b></p><button type="button" data-acc="out">Se déconnecter</button>`:`<h2>Mon compte</h2><input id="user" placeholder="Pseudo" maxlength="16" autocomplete="username"><input id="pass" type="password" placeholder="Mot de passe (8 caractères)" autocomplete="current-password"><button type="button" class="go" data-acc="new">Créer mon compte</button><button type="button" data-acc="in">Se connecter</button><p class="bad" id="aerr" hidden></p>`}`;
+ if(x.name)$('name').value=x.name;
  }catch{$('me').textContent='Compte indisponible.'}
 }
 $('me').onclick=e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.av)profile(+b.dataset.av);
- else if(b.dataset.acc==='copy')navigator.clipboard.writeText(account).then(()=>b.textContent='Code copié : garde-le secret');
- else{const v=$('restore').value.trim();if(v.length>=20){account=v;try{localStorage.acc=v}catch{}profile()}}
+ else if(b.dataset.acc==='out'){setAcc(crypto.randomUUID());$('name').value=''}
+ else sign(b.dataset.acc==='new');
 };
 profile();
+function setAcc(v){account=v;try{localStorage.acc=v}catch{}profile()}
+async function sign(register){
+ try{const d=await(await fetch('/auth',{method:'POST',body:JSON.stringify({register,name:$('user').value.trim(),pass:$('pass').value,account})})).json();
+  if(d.error){$('aerr').hidden=false;$('aerr').textContent=d.error}else setAcc(d.account);
+ }catch{$('aerr').hidden=false;$('aerr').textContent='Connexion impossible.'}
+}
 function renderT(s){
  const r=s.results;$('nav').hidden=true;$('talk').hidden=false;
  $('chat').innerHTML=s.chat.map(([n,t])=>`<p><b>${esc(n)}</b> : ${esc(t)}</p>`).join('')||'<p>Interrogez-vous ici.</p>';
@@ -110,7 +117,11 @@ const badText=()=>{const n=Math.ceil((wrong.until-Date.now())/1000);return n>0?`
 const PINS2=[[232,62],[68,188],[160,188],[160,232],[190,82],[264,44],[264,188]],PINS10=[[190,44],[140,44],[264,188],[232,80],[68,188],[160,188],[188,92],[280,44],[40,92],[264,232]];
 const LOOK={helene:['#6a2530','M18 48Q12 8 36 9T54 48L48 30Q36 16 24 30Z'],nadia:['#4a3b70','M20 40Q14 8 36 10T52 40L46 24H26Z'],hugo:['#6b4a1f','M21 28Q20 6 40 9T51 30Q40 16 21 28Z'],paul:['#33404f','M19 24H53V18Q36 4 19 18Z'],claire:['#5b2d4a','M18 46Q14 10 36 10T54 46L48 52Q52 22 36 22T24 52Z'],emile:['#1f4b6e','M22 26Q24 8 36 9T52 26L46 22H26Z'],sarah:['#2e5a48','M20 60Q10 8 36 10T52 60L46 30Q34 18 26 32Z']};
 Object.assign(LOOK,{yann:LOOK.paul,lise:LOOK.claire,marc:LOOK.hugo,clara:LOOK.sarah,hugom:LOOK.emile,directeur:LOOK.paul});
-const face=id=>`<svg viewBox="0 0 72 90" style="background:${LOOK[id][0]}" aria-hidden="true"><path d="M8 90Q10 62 36 60T64 90Z" fill="#0d121c"/><circle cx="36" cy="36" r="17" fill="#d9b99b"/><path d="${LOOK[id][1]}" fill="#221a16"/></svg>`;
+const HAIR=['M19 36Q16 14 36 15T53 36L47 24H25Z','M18 58Q9 10 36 12T54 58L48 30Q36 18 24 30Z','M20 28Q24 8 38 14L52 12 50 30 44 22Z','M22 24Q36 14 50 24L48 20Q36 12 24 20Z','M19 40Q8 30 17 22Q14 8 30 12Q40 2 48 14Q64 14 55 30Q62 40 53 42L48 24H24Z'];
+const F='claire,#5b2d4a,#f1c7a5,#7a2e1d,1,e;emile,#1f4b6e,#c98e66,#222,0,cm;sarah,#2e5a48,#e8b893,#c9922e,4,f;helene,#6a2530,#f3d0b5,#bbb,1,le;nadia,#4a3b70,#a9714b,#151015,4,e;hugo,#6b4a1f,#eec39a,#5a3418,2,b;paul,#33404f,#d9a57c,#333,3,cmf;yann,#1d4550,#d9a57c,#8a4a20,2,bs;lise,#4d3550,#f1c7a5,#3a2418,1,f;marc,#3d3d2a,#e3b08a,#999,3,bl;clara,#27506a,#f3d0b5,#d9a53e,0,l;hugom,#54302a,#b57b52,#111,4,mf;directeur,#2d2d44,#eec39a,#777,3,lm;noemie,#203a63,#e8b893,#4a2310,1,c;karim,#4a3320,#b57b52,#14100c,0,b;sofia,#5c2440,#f1c7a5,#111,1,el;bruno,#394a3a,#e3b08a,#6b3a1a,2,mf;lucas,#243b55,#f3d0b5,#caa24a,0,;elise,#5a3f66,#d9a57c,#8a2c2c,4,el;ines,#6e1f45,#c98e66,#1a0d10,1,ef;theo,#2f4b4b,#f1c7a5,#a0522d,4,l;paola,#54452a,#a9714b,#2a1810,2,s';
+Object.assign(LOOK,Object.fromEntries(F.split(';').map(x=>{const [id,...v]=x.split(',');return [id,v]})));
+const face=id=>{const [bg,skin,hc,st,x]=LOOK[id],q=(d,f,w)=>`<path d="${d}" ${w?`fill="none" stroke="${f}" stroke-width="${w}"`:`fill="${f}"`}/>`,has=c=>x.includes(c);
+ return `<svg viewBox="0 0 72 90" style="background:${bg}" aria-hidden="true">${q('M8 90Q10 62 36 60T64 90Z','#0d121c')}${q('M30 50h12v14l-6 4-6-4z',skin)}<ellipse cx="36" cy="37" rx="16" ry="19" fill="${skin}"/>${q(HAIR[st],hc)}${q('M27 36h4M41 36h4','#181820',3)}${q(has('f')?'M25 29l8 3M47 29l-8 3':'M25 31l8-1M39 30l8 1','#3a281e',1.5)}${q('M36 37l-2 7h4','#0005',1)}${has('b')?q('M21 42Q24 62 36 61T51 42Q44 52 36 49T21 42Z',hc):''}${q(has('f')?'M31 51q5-3 10 0':'M31 49q5 4 10 0','#8a3b3b',2)}${has('m')?q('M28 48q8-6 16 0q-8-2-16 0z',hc):''}${has('l')?q('M23 33h11v8H23zM38 33h11v8H38zM34 36h4','#111',1.5):''}${has('e')?q('M20 44v5M52 44v5','#f2c230',3):''}${has('s')?q('M45 40l5 10M45 46l4-2','#8a3b3b',1):''}${has('c')?q('M19 26Q20 9 36 9T53 26Z','#111a2a')+q('M17 27h38','#d9b45b',3):''}</svg>`};
 // Décors dessinés (160 × 90) : r = rectangle, o = disque, p = tracé.
 const r=(x,y,w,h,f)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"/>`,o=(x,y,n,f)=>`<circle cx="${x}" cy="${y}" r="${n}" fill="${f}"/>`,p=(d,f)=>`<path d="${d}" fill="${f}"/>`;
 const ART={
@@ -143,6 +154,26 @@ Object.assign(ART,{
 'La dernière enchère':['#3d1620',r(18,10,62,52,'#c99a5b')+r(24,16,50,40,'#1f3340')+o(49,32,10,'#d9b99b')+p('M32 56q17-24 34 0z','#2e5a48')+r(98,28,34,16,'#6b4328')+ln('M112 40L96 72','#c99a5b',7)+r(78,70,36,8,'#4a2f22')],
 'La nuit du phare':['#0e1b33',moon(134,16)+lighthouse+sea(70)+p('M46 78q34-18 68 0z','#222a33')],
 'Minuit au musée':['#101426',p('M20 30L80 6l60 24z','#8a8f9e')+r(24,30,112,6,'#b9bdc9')+[30,56,100,126].map(x=>r(x,36,8,40,'#b9bdc9')).join('')+r(18,76,124,6,'#8a8f9e')+gem(82,52)+moon(146,14)]});
+const bg=['#2a2438','#23303a','#3a2e28','#1f2a44'],bars=(x,y,n,d,w,h,c)=>Array.from({length:n},(_,k)=>r(x+k*d,y,w,h,c)).join('');
+Object.assign(ART,{
+'COMPARTIMENT':[bg[2],r(48,10,64,34,'#0d1b33')+moon(96,22)+r(8,48,54,28,'#8c2f39')+r(98,48,54,28,'#8c2f39')],
+'COULOIR DU WAGON':[bg[1],bars(8,14,4,38,30,30,'#0d1b33')+ln('M0 54H160','#c99a5b',3)],
+'BAR ROULANT':[bg[0],r(20,50,120,26,'#6b4328')+bars(40,28,5,18,8,22,'#3f9d73')],
+'FOURGON':[bg[3],r(16,44,44,32,'#8a6a45')+r(64,56,38,20,'#a37c4b')+r(108,30,36,46,'#6b4a2f')],
+'QUAI':[bg[3],moon(134,18)+r(0,62,160,14,'#56606a')+ln('M30 62V16M30 16h50','#111',3)+r(70,16,20,12,'#eee')],
+'CHAMBRE FROIDE':['#2d4a5c',r(38,8,84,68,'#b9d0da')+r(104,36,8,14,'#333')+ln('M56 14v18M76 14v24M94 14v14','#7a2e2e',5)],
+'CUISINE':[bg[1],r(12,50,136,26,'#8a969c')+r(36,32,30,18,'#c9ced3')+o(110,24,14,'#eee')+ln('M110 24V15M110 24h7','#222',2)],
+'CAVE':[bg[2],[30,66,102,138].map(x=>o(x,56,18,'#7a4b2b')+o(x,56,9,'#4a2f22')).join('')],
+'SALLE':[bg[0],[36,112].map(x=>r(x-24,50,48,8,'#eee')+r(x-3,58,6,18,'#6b4328')+o(x,40,6,'#f2c230')).join('')],
+'RUELLE':[bg[3],r(0,0,46,76,'#4a3434')+r(114,0,46,76,'#4a3434')+r(62,52,30,24,'#2e5a48')+moon(84,16)],
+'RÉGIE':[bg[0],r(16,54,128,22,'#3b4252')+bars(28,58,9,13,5,12,'#f2c230')+r(40,14,80,32,'#3d8a7a')],
+'PLATEAU':[bg[3],p('M30 0L4 76h52z','#f2c23033')+p('M130 0l-26 76h52z','#f2c23033')+r(72,30,16,26,'#111')+ln('M80 56v20','#888',3)],
+'LOGE':['#4a2a40',r(50,8,60,44,'#9fd8ff55')+[46,62,80,98,114].map(x=>o(x,6,3,'#ffe38a')).join('')+r(36,56,88,8,'#c99a5b')],
+'ARCHIVES':[bg[2],bars(8,10,5,30,24,66,'#8a6a45')+bars(14,20,5,30,12,6,'#eee')],
+'PARKING':[bg[1],r(20,48,58,18,'#b3261e')+r(34,36,30,14,'#b3261e')+o(34,66,7,'#111')+o(64,66,7,'#111')+r(108,14,30,30,'#2f6fa8')+`<text x="123" y="37" text-anchor="middle" font-size="24" fill="#fff">P</text>`],
+'Le train de 23 h 08':[bg[3],moon(134,16)+r(8,40,144,28,'#8c2f39')+bars(18,46,6,22,14,11,'#ffe38a')+[30,60,100,130].map(x=>o(x,70,6,'#111')).join('')+ln('M0 77H160','#888',2)],
+'Le dernier service':['#3d1620',o(80,46,30,'#eee')+o(80,46,20,'#ddd')+ln('M34 18v58M126 18v58','#c9ced3',5)+p('M66 30q14-22 28 0z','#f2c230')],
+'Silence au studio':['#1a1028',r(68,14,24,38,'#8a96a8')+ln('M58 36q0 26 22 26t22-26M80 62v14M62 76h36','#d9b45b',4)+r(12,8,36,14,'#b3261e')+`<text x="30" y="19" text-anchor="middle" font-size="10" fill="#fff">ON AIR</text>`]});
 const art=n=>`<svg class="art" viewBox="0 0 160 90" role="img" aria-label="${n}">${r(0,0,160,90,ART[n][0])}${r(0,76,160,14,'#0006')}${ART[n][1]}</svg>`;
 const roomOf=i=>{const [x,y]=(state.total>7?PINS10:PINS2)[i];return state.rooms[y<130?(x<210?0:1):(x<112?2:x<212?3:4)]};
 function scene(s){

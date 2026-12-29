@@ -124,16 +124,33 @@ const ART={
 'ATELIER':['#3a352c',r(30,8,56,52,'#c99a5b')+r(36,14,44,40,'#3d6a8a')+p('M36 54l18-24 12 14 6-8 8 18z','#2e5a48')+p('M40 60L30 84h5l9-24zM72 60l9 24h5L77 60z','#8a6a45')+r(108,52,40,26,'#cfd8dc')+r(112,40,7,12,'#b3261e')+r(123,36,7,16,'#f2c230')+r(134,42,7,10,'#2f6fa8')],
 'SALLE DES VENTES':['#4a1f28',r(52,6,56,36,'#c99a5b')+r(58,11,44,26,'#1f3340')+o(80,24,8,'#d9b99b')+r(20,40,26,36,'#6b4328')+r(26,34,14,6,'#222')+[60,82,104,126].map(x=>o(x,64,7,'#14101a')+r(x-10,70,20,20,'#14101a')).join('')],
 'COUR':['#111a2c',o(132,18,9,'#f4e7b0')+r(0,62,160,28,'#3b4252')+r(24,20,4,48,'#222')+o(26,18,7,'#f2c230')+[58,70,79,93].map(x=>r(x,74,7,2,'#eee')+o(x+7,75,1.5,'#e8702a')).join('')+p('M110 62q4-30 20-20t18 20z','#2e5a48')]};
-[['LANTERNE','ARRIÈRE'],['ESCALIER','COULOIR'],['CALE','RÉSERVE'],['STATION RADIO','BUREAU DE VICTOR'],['PORT','COUR'],['SALLE DES JOYAUX','SALLE DES VENTES'],['GALERIE','COULOIR'],['VESTIAIRE','SERVICE'],['POSTE DE GARDE','BUREAU DE VICTOR'],['TOIT','COUR']].forEach(([a,b])=>ART[a]=ART[b]);
+const sea=y=>r(0,y,160,90-y,'#14405a')+p(`M0 ${y}q10-5 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0v4H0z`,'#2a6a88');
+const moon=(x,y)=>o(x,y,9,'#f4e7b0'),ln=(d,c,w)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}"/>`;
+const lighthouse=p('M68 76l5-52h14l5 52z','#e8e2d4')+p('M71 46h18l1 12H70z','#b3261e')+r(70,14,20,10,'#f2c230')+p('M68 14l12-9 12 9z','#7a1f1f')+p('M70 19L0 4v30zM90 19l70-15v30z','#f2c23033');
+const gem=(x,y)=>p(`M${x-12} ${y}l6-8h12l6 8-12 14z`,'#7fe3f0')+p(`M${x-12} ${y}h24L${x} ${y+14}z`,'#3fb6d0');
+Object.assign(ART,{
+'LANTERNE':['#152238',o(80,44,34,'#f2c23022')+r(62,20,36,48,'#f2c23055')+o(80,44,13,'#ffe38a')+ln('M62 14V74M80 14V74M98 14V74M56 20H104M56 68H104','#8a96a8',3)],
+'ESCALIER':['#3a3440',[0,1,2,3,4,5,6].map(k=>r(14+k*19,68-k*10,22,8+k*10,k%2?'#6b5d52':'#7d6d5f')).join('')+ln('M14 50L150 -8','#222',4)],
+'CALE':['#22303a',sea(58)+p('M0 90L70 46h24L40 90z','#56606a')+p('M82 54h66l-12 18H96z','#7a4b2b')+ln('M112 54V20','#c99a5b',3)+p('M114 22l24 26h-24z','#e8e2d4')],
+'STATION RADIO':['#2b3330',r(20,40,90,36,'#56635c')+o(40,58,9,'#111')+o(66,58,9,'#111')+r(84,48,18,8,'#7fe0a5')+ln('M110 40L134 8M122 14q14 4 14 18M126 6q22 8 20 34','#c99a5b',2)+o(134,62,9,'#222')+r(131,66,6,14,'#222')],
+'PORT':['#1b2a44',moon(136,18)+sea(52)+r(0,62,70,8,'#6b4a2f')+r(10,68,5,18,'#4a321f')+r(52,68,5,18,'#4a321f')+p('M84 56h56l-10 14H94z','#b3261e')+ln('M112 56V22','#ddd',2)+ln('M20 62V30','#222',3)+o(20,28,6,'#f2c230')],
+'SALLE DES JOYAUX':['#24182f',p('M62 0h36l18 60H44z','#f4e7b022')+r(58,56,44,22,'#4a2f22')+r(60,28,40,28,'#9fd8ff33')+gem(80,38)+ln('M22 76V54M138 76V54M22 58q10 10 24 8M138 58q-10 10-24 8','#f2c230',3)],
+'GALERIE':['#4b3a33',[14,62,110].map((x,k)=>r(x,16,36,40,'#c99a5b')+r(x+4,20,28,32,['#3d6a8a','#2e5a48','#6a2530'][k])+o(x+18,34,7,'#d9b99b')).join('')+ln('M0 66H160','#b3261e',2)],
+'VESTIAIRE':['#2c3a44',[12,42,72,102,132].map((x,k)=>r(x,10,26,66,k==2?'#111a22':'#56707f')+r(x+19,40,3,8,'#f2c230')+ln(`M${x+5} 18h16M${x+5} 23h16`,'#2c3a44',2)).join('')+p('M74 28q11-8 22 0l-2 36H76z','#3f4f7a')],
+'POSTE DE GARDE':['#1d232e',[0,1,2,3,4,5].map(k=>r(22+(k%3)*40,8+(k>2?26:0),36,22,k==4?'#b3261e':'#3d8a7a')).join('')+r(12,62,136,10,'#6b4a2f')+r(108,54,10,8,'#eee')],
+'TOIT':['#0f1830',moon(24,18)+p('M0 90V56l40-18 40 18 40-18 40 18v34z','#3b2a33')+p('M62 62l18-30 18 30z','#8fd0e8aa')+ln('M80 32v30M68 52h24','#1d2940',2)+p('M82 44l10 6-9 8z','#0f1830')],
+'Le silence du 402':['#2a1f35',r(40,8,80,70,'#5a3a22')+r(44,12,72,66,'#7a4b2b')+r(66,20,28,12,'#d9b45b')+`<text x="80" y="30" text-anchor="middle" font-size="11" font-weight="700" fill="#2a1f35">402</text>`+o(106,48,4,'#f2c230')+p('M44 78h72l20 12H24z','#f4e7b044')],
+'La dernière enchère':['#3d1620',r(18,10,62,52,'#c99a5b')+r(24,16,50,40,'#1f3340')+o(49,32,10,'#d9b99b')+p('M32 56q17-24 34 0z','#2e5a48')+r(98,28,34,16,'#6b4328')+ln('M112 40L96 72','#c99a5b',7)+r(78,70,36,8,'#4a2f22')],
+'La nuit du phare':['#0e1b33',moon(134,16)+lighthouse+sea(70)+p('M46 78q34-18 68 0z','#222a33')],
+'Minuit au musée':['#101426',p('M20 30L80 6l60 24z','#8a8f9e')+r(24,30,112,6,'#b9bdc9')+[30,56,100,126].map(x=>r(x,36,8,40,'#b9bdc9')).join('')+r(18,76,124,6,'#8a8f9e')+gem(82,52)+moon(146,14)]});
 const art=n=>`<svg class="art" viewBox="0 0 160 90" role="img" aria-label="${n}">${r(0,0,160,90,ART[n][0])}${r(0,76,160,14,'#0006')}${ART[n][1]}</svg>`;
 const roomOf=i=>{const [x,y]=(state.total>7?PINS10:PINS2)[i];return state.rooms[y<130?(x<210?0:1):(x<112?2:x<212?3:4)]};
 function scene(s){
  const room=(x,y,w,ht,t)=>`<rect x="${x}" y="${y}" width="${w}" height="${ht}" fill="#16233a" stroke="#6f8fc0"/><svg x="${x+1}" y="${y+1}" width="${w-2}" height="${ht-2}" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice" opacity=".55">${r(0,0,160,90,ART[t][0])}${ART[t][1]}</svg><text x="${x+8}" y="${y+17}" fill="#fff" font-size="9" font-weight="700">${t}</text>`;
  const pins=(s.total>7?PINS10:PINS2).map(([x,y],i)=>{const c=s.clues.find(c=>c.i===i);return `<g class="pin" data-a="pin" data-v="${i}"><circle cx="${x}" cy="${y}" r="17" fill="${c?'#f2c230':'#39455c'}" stroke="${open===i?'#fff':'none'}" stroke-width="3"/><text x="${x}" y="${y+5}" text-anchor="middle" font-weight="700" fill="${c?'#111':'#aab'}">${c?i+1:'?'}</text></g>`}).join('');
  const c=s.clues.find(c=>c.i===open);
- return `<div class="card"><h2>${s.title}</h2><p>${s.intro}</p></div>
- <svg class="map" viewBox="0 0 320 260">${room(8,8,200,112,s.rooms[0])}${room(212,8,100,112,s.rooms[1])}${room(8,140,104,112,s.rooms[2])}${room(112,140,100,112,s.rooms[3])}${room(212,140,100,112,s.rooms[4])}
- <path d="M70 72l30-8 14 12-10 6 18 14-8 6-22-16-14 10z" fill="none" stroke="#efe9dc" stroke-dasharray="4 3"/>${pins}</svg>
+ return `<div class="card">${art(s.title)}<h2>${s.title}</h2><p>${s.intro}</p></div>
+ <svg class="map" viewBox="0 0 320 260">${room(8,8,200,112,s.rooms[0])}${room(212,8,100,112,s.rooms[1])}${room(8,140,104,112,s.rooms[2])}${room(112,140,100,112,s.rooms[3])}${room(212,140,100,112,s.rooms[4])}${pins}</svg>
  ${open===null?'<p>Touche un repère. Les « ? » sont chez tes coéquipiers : faites-les partager.</p>':(c?art(roomOf(open))+evidence(c):art(roomOf(open))+'<div class="card">Un coéquipier détient cette pièce.</div>')}<h2>Les lieux</h2><div class="places">${s.rooms.map(n=>`<figure>${art(n)}<figcaption>${n}</figcaption></figure>`).join('')}</div>`;
 }
 const evidence=c=>`<div class="card paper"><span class="stamp">PIÈCE N° ${c.i+1}</span><h2>${c.title}</h2>${c.text?`<p>${c.text}</p>${c.shared?'<b>✓ Versée au dossier commun</b>':btn('share',c.i,'Partager avec l’équipe')}`:`<p><b>🔒 Indice verrouillé.</b> ${c.q}</p>${c.choices.map((x,k)=>btn('solve',c.i+':'+k,x.toUpperCase())).join('')}${wrong?.clue===c.i?`<p class="bad" id="bad" role="alert">${badText()}</p>`:''}`}</div>`;
@@ -146,7 +163,7 @@ function render(){
  $('nav').innerHTML=[['scene','Lieux'],['clues','Pièces'],['sus','Suspects'],['radio','Radio'+(s.chat.length>seen?' •':'')],['vote','Accuser']].map(([v,t])=>btn('tab',v,t,tab===v)).join('');
  if(s.mode==='traitor'&&s.phase!=='lobby')h=renderT(s);
  else if(s.phase==='lobby'){
-  h=`<div class="card paper"><span class="stamp">CONFIDENTIEL</span><h2>Salle ${code}</h2>${s.players.map(p=>`<p>${AV[p.avatar]} ${esc(p.name)}</p>`).join('')}</div>${btn('invite','','Copier le lien d’invitation')}${s.mode==='traitor'?'<p>Le coupable sera tiré au sort parmi vous.</p>':'<h2>Affaire</h2>'+[...s.cases].sort((a,b)=>LV[a.level]-LV[b.level]).map(x=>btn('case',x.i,`${'★'.repeat(LV[x.level])} ${x.level} · ${x.title}${x.done===true?' · 🏆 Résolue':x.done===false?' · ✓ Terminée':''}`,s.c===x.i,!s.host)).join('')}`+(s.host?btn('start','',s.players.length<s.min?'En attente de joueurs':'Lancer l’enquête',true,s.players.length<s.min):'<p>En attente de l’hôte.</p>');
+  h=`<div class="card paper"><span class="stamp">CONFIDENTIEL</span><h2>Salle ${code}</h2>${s.players.map(p=>`<p>${AV[p.avatar]} ${esc(p.name)}</p>`).join('')}</div>${btn('invite','','Copier le lien d’invitation')}${s.mode==='traitor'?'<p>Le coupable sera tiré au sort parmi vous.</p>':'<h2>Affaire</h2>'+art(s.cases.find(x=>x.i===s.c).title)+[...s.cases].sort((a,b)=>LV[a.level]-LV[b.level]).map(x=>btn('case',x.i,`${'★'.repeat(LV[x.level])} ${x.level} · ${x.title}${x.done===true?' · 🏆 Résolue':x.done===false?' · ✓ Terminée':''}`,s.c===x.i,!s.host)).join('')}`+(s.host?btn('start','',s.players.length<s.min?'En attente de joueurs':'Lancer l’enquête',true,s.players.length<s.min):'<p>En attente de l’hôte.</p>');
  }else if(play){
   if(tab==='scene')h=scene(s);
   if(tab==='clues')h=s.clues.map(evidence).join('')||'<p>Aucune pièce.</p>';

@@ -1,8 +1,18 @@
+import {auth} from './auth.js';
 import {makeRiddles} from './riddles.js';
 import {deal,announce,verdict,view} from './traitor.js';
 const MAX={solo:1,coop:4,traitor:6},MIN={solo:1,coop:2,traitor:3};
 import {CASES,results,clean} from './game.js';
 export default {async fetch(req,env){
+ if(new URL(req.url).pathname==='/auth'&&req.method==='POST'){
+  const b=await req.json().catch(()=>({})),name=String(b.name||''),pass=String(b.pass||''),account=String(b.account||'');
+  if(!/^[\p{L}\d_-]{3,16}$/u.test(name))return Response.json({error:'Pseudo : 3 à 16 lettres ou chiffres.'});
+  if(pass.length<8||pass.length>100||account.length<20||account.length>50)return Response.json({error:'Mot de passe : 8 caractères minimum.'});
+  const r=await env.ROOMS.get(env.ROOMS.idFromName('_U_'+name.toLowerCase())).fetch('https://u/auth',{method:'POST',body:JSON.stringify({register:!!b.register,pass,account})});
+  const d=await r.json();
+  if(d.created)await env.ROOMS.get(env.ROOMS.idFromName('_P_'+account)).fetch('https://p/add',{method:'POST',body:JSON.stringify({xp:0,name})});
+  return Response.json(d);
+ }
  if(new URL(req.url).pathname==='/profile'&&req.method==='POST'){
   const b=await req.json().catch(()=>({})),id=String(b.account||'');
   if(id.length<20||id.length>50)return new Response('Compte invalide',{status:400});
@@ -18,9 +28,10 @@ export class Room{
  constructor(ctx,env){this.ctx=ctx;this.env=env;}
  async fetch(req){
   const u=new URL(req.url);
+  if(u.pathname==='/auth')return auth(this.ctx.storage,await req.json());
   if(u.pathname==='/profile'||u.pathname==='/add'){
    const b=await req.json(),x=await this.ctx.storage.get('profile')||{xp:0,avatar:0};
-   if(u.pathname==='/add'){x.xp+=b.xp;if(b.title){x.done=x.done||{};x.done[b.title]=x.done[b.title]||b.solved;}}
+   if(u.pathname==='/add'){x.xp+=b.xp;if(b.name)x.name=b.name;if(b.title){x.done=x.done||{};x.done[b.title]=x.done[b.title]||b.solved;}}
    else if(Number.isInteger(b.avatar)&&b.avatar>=0&&b.avatar<12&&x.xp>=[0,500,1200,2200,3500,5000,7000,10000,14000,19000,26000,35000][b.avatar])x.avatar=b.avatar;
    await this.ctx.storage.put('profile',x);return Response.json(x);
   }

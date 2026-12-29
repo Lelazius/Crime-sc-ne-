@@ -1,5 +1,5 @@
 import {auth} from './auth.js';
-import {makeRiddles} from './riddles.js';
+import {makeRiddles,newRiddle} from './riddles.js';
 import {deal,announce,verdict,view} from './traitor.js';
 const MAX={solo:1,coop:4,traitor:6},MIN={solo:1,coop:2,traitor:3};
 import {CASES,results,clean} from './game.js';
@@ -115,7 +115,7 @@ export class Room{
    if(p.solved?.includes(m.clue))return;
    if(Date.now()<(p.wait||0))return fail('wait',{clue:m.clue,wait:p.wait-Date.now()});
    if(s.riddles[m.clue][1].includes(clean(m.answer))){p.solved=[...(p.solved||[]),m.clue];if(s.mode==='solo'&&!s.shared.includes(m.clue))s.shared.push(m.clue);}
-   else{p.err=(p.err||0)+1;p.wait=Date.now()+15e3;await this.save(s);return fail('wrong',{clue:m.clue,wait:15e3});}
+   else{p.err=(p.err||0)+1;p.wait=Date.now()+15e3;s.riddles[m.clue]=newRiddle(s.riddles[m.clue][0]);await this.save(s);return fail('wrong',{clue:m.clue,wait:15e3});}
   }
   else if(m.type==='share'&&p.solved?.includes(m.clue)&&!s.shared.includes(m.clue)){s.shared.push(m.clue);p.shared++;}
   else if(m.type==='ask'&&Object.hasOwn(k.suspects,m.who)){

@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090d14"><link rel="manifest" href="./manifest.json"><title>CRIME SCENE</title>
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090d14"><link rel="manifest" href="./manifest.json"><title>Crimenigma</title><link rel="apple-touch-icon" href="./icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Oswald:wght@600&display=swap" rel="stylesheet">
 <style>
 body{margin:0;background:radial-gradient(circle at 50% 0,#22304a,#07090f 65%) fixed;color:#efe9dc;font:15px/1.5 system-ui,sans-serif}main{max-width:620px;margin:auto;padding:14px 14px 90px}
@@ -22,7 +22,7 @@ input,select{font-size:16px}
 #timer{position:static}nav{position:static;padding:4px 0 6px}main{padding-bottom:40px}
 .cop{width:40px;height:40px;vertical-align:middle}.hero{text-align:center}.hero .cop{width:170px;height:170px}[data-av]{padding:4px}[data-av] .cop{width:100%;height:auto}
 </style></head><body><main>
-<div class="tape"></div><h1>Crime Scene</h1><div class="tape"></div><div id="err" role="alert"></div>
+<img src="./logo.jpg" alt="Crimenigma" style="display:block;width:100%;max-width:320px;margin:0 auto;border-radius:18px"><div class="tape"></div><div id="err" role="alert"></div>
 <section id="home"><p>Enquête multijoueur, Seul ou à plusieurs.</p><div id="me" class="card"></div><p></p>
 <input id="name" maxlength="16" placeholder="Ton pseudo">
 <select id="mode"><option value="solo">Solo</option><option value="coop">Coopération (2 à 4)</option><option value="traitor">Coupable parmi nous (3 à 6)</option></select>
@@ -105,6 +105,7 @@ const btn=(a,v,t,on,off)=>`<button type="button" class="${on?'on':''}" data-a="$
 let tab='scene',open=null,seen=0;
 const PINS2=[[232,62],[68,188],[160,188],[160,232],[190,82],[264,44],[264,188]],PINS10=[[190,44],[140,44],[264,188],[232,80],[68,188],[160,188],[188,92],[280,44],[40,92],[264,232]];
 const LOOK={helene:['#6a2530','M18 48Q12 8 36 9T54 48L48 30Q36 16 24 30Z'],nadia:['#4a3b70','M20 40Q14 8 36 10T52 40L46 24H26Z'],hugo:['#6b4a1f','M21 28Q20 6 40 9T51 30Q40 16 21 28Z'],paul:['#33404f','M19 24H53V18Q36 4 19 18Z'],claire:['#5b2d4a','M18 46Q14 10 36 10T54 46L48 52Q52 22 36 22T24 52Z'],emile:['#1f4b6e','M22 26Q24 8 36 9T52 26L46 22H26Z'],sarah:['#2e5a48','M20 60Q10 8 36 10T52 60L46 30Q34 18 26 32Z']};
+Object.assign(LOOK,{yann:LOOK.paul,lise:LOOK.claire,marc:LOOK.hugo,clara:LOOK.sarah,hugom:LOOK.emile,directeur:LOOK.paul});
 const face=id=>`<svg viewBox="0 0 72 90" style="background:${LOOK[id][0]}" aria-hidden="true"><path d="M8 90Q10 62 36 60T64 90Z" fill="#0d121c"/><circle cx="36" cy="36" r="17" fill="#d9b99b"/><path d="${LOOK[id][1]}" fill="#221a16"/></svg>`;
 // Décors dessinés (160 × 90) : r = rectangle, o = disque, p = tracé.
 const r=(x,y,w,h,f)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"/>`,o=(x,y,n,f)=>`<circle cx="${x}" cy="${y}" r="${n}" fill="${f}"/>`,p=(d,f)=>`<path d="${d}" fill="${f}"/>`;
@@ -119,6 +120,7 @@ const ART={
 'ATELIER':['#3a352c',r(30,8,56,52,'#c99a5b')+r(36,14,44,40,'#3d6a8a')+p('M36 54l18-24 12 14 6-8 8 18z','#2e5a48')+p('M40 60L30 84h5l9-24zM72 60l9 24h5L77 60z','#8a6a45')+r(108,52,40,26,'#cfd8dc')+r(112,40,7,12,'#b3261e')+r(123,36,7,16,'#f2c230')+r(134,42,7,10,'#2f6fa8')],
 'SALLE DES VENTES':['#4a1f28',r(52,6,56,36,'#c99a5b')+r(58,11,44,26,'#1f3340')+o(80,24,8,'#d9b99b')+r(20,40,26,36,'#6b4328')+r(26,34,14,6,'#222')+[60,82,104,126].map(x=>o(x,64,7,'#14101a')+r(x-10,70,20,20,'#14101a')).join('')],
 'COUR':['#111a2c',o(132,18,9,'#f4e7b0')+r(0,62,160,28,'#3b4252')+r(24,20,4,48,'#222')+o(26,18,7,'#f2c230')+[58,70,79,93].map(x=>r(x,74,7,2,'#eee')+o(x+7,75,1.5,'#e8702a')).join('')+p('M110 62q4-30 20-20t18 20z','#2e5a48')]};
+[['LANTERNE','ARRIÈRE'],['ESCALIER','COULOIR'],['CALE','RÉSERVE'],['STATION RADIO','BUREAU DE VICTOR'],['PORT','COUR'],['SALLE DES JOYAUX','SALLE DES VENTES'],['GALERIE','COULOIR'],['VESTIAIRE','SERVICE'],['POSTE DE GARDE','BUREAU DE VICTOR'],['TOIT','COUR']].forEach(([a,b])=>ART[a]=ART[b]);
 const art=n=>`<svg class="art" viewBox="0 0 160 90" role="img" aria-label="${n}">${r(0,0,160,90,ART[n][0])}${r(0,76,160,14,'#0006')}${ART[n][1]}</svg>`;
 const roomOf=i=>{const [x,y]=(state.total>7?PINS10:PINS2)[i];return state.rooms[y<130?(x<210?0:1):(x<112?2:x<212?3:4)]};
 function scene(s){

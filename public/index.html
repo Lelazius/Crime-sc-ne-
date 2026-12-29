@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090d14"><link rel="manifest" href="./manifest.json"><title>Crimenigma</title><link rel="apple-touch-icon" href="./icon-192.png">
-<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Oswald:wght@600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Special+Elite&family=Oswald:wght@600&display=swap" rel="stylesheet">
 <style>
 body{margin:0;background:radial-gradient(circle at 50% 0,#22304a,#07090f 65%) fixed;color:#efe9dc;font:15px/1.5 system-ui,sans-serif}main{max-width:620px;margin:auto;padding:14px 14px 90px}
 h1,h2,nav button{font-family:Oswald,sans-serif;text-transform:uppercase;letter-spacing:.08em}h1{text-align:center;font-size:34px;margin:8px 0}h2{font-size:18px}
@@ -21,8 +21,9 @@ input,select{font-size:16px}
 #top{position:sticky;top:0;z-index:5;background:#07090f;padding-top:env(safe-area-inset-top)}
 #timer{position:static}nav{position:static;padding:4px 0 6px}main{padding-bottom:40px}
 .cop{width:40px;height:40px;vertical-align:middle}.hero{text-align:center}.hero .cop{width:170px;height:170px}[data-av]{padding:4px}[data-av] .cop{width:100%;height:auto}
+.logo{text-align:center;padding:10px 0}.logo svg{width:52px;height:52px}.logo h1{font:700 clamp(24px,8vw,34px) Cinzel,Georgia,serif;color:#d9b45b;letter-spacing:.14em;margin:4px 0 0}.bad{color:#b3261e;font-weight:700;border:2px solid #b3261e;border-radius:6px;padding:8px}.done{color:#7fe0a5}
 </style></head><body><main>
-<img src="./logo.jpg" alt="Crimenigma" style="display:block;width:100%;max-width:320px;margin:0 auto;border-radius:18px"><div class="tape"></div><div id="err" role="alert"></div>
+<div class="logo"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="20" cy="20" r="14" fill="none" stroke="#d9b45b" stroke-width="3"/><path d="M30 30l13 13" stroke="#d9b45b" stroke-width="5" stroke-linecap="round"/><path d="M15 16q1-6 7-5t3 7l-4 4v2M21 28v.5" fill="none" stroke="#c4343c" stroke-width="3" stroke-linecap="round"/></svg><h1>CRIMENIGMA</h1></div><div class="tape"></div><div id="err" role="alert"></div>
 <section id="home"><p>Enquête multijoueur, Seul ou à plusieurs.</p><div id="me" class="card"></div><p></p>
 <input id="name" maxlength="16" placeholder="Ton pseudo">
 <select id="mode"><option value="solo">Solo</option><option value="coop">Coopération (2 à 4)</option><option value="traitor">Coupable parmi nous (3 à 6)</option></select>
@@ -39,7 +40,8 @@ const send=o=>ws?.readyState===1&&ws.send(JSON.stringify(o));
 function connect(){
  ws=new WebSocket(location.origin.replace('http','ws')+'/ws?code='+code);
  ws.onopen=()=>send({type:'join',token,name:$('name').value,mode:$('mode').value,create:creating,account,open:!!$('vis').value});
- ws.onmessage=e=>{const d=JSON.parse(e.data);if(d.error){$('err').textContent=d.error;if(!state){dead=true;ws.close()}return}
+ ws.onmessage=e=>{const d=JSON.parse(e.data);if(d.error&&d.clue!=null){wrong={clue:d.clue,until:Date.now()+d.wait,text:d.error==='wrong'?'Mauvaise réponse (−50 XP).':'Pénalité en cours.'};return render()}
+  if(d.error){$('err').textContent=d.error;if(!state){dead=true;ws.close()}return}
   $('err').textContent='';state=d;creating=false;end=Date.now()+d.left;$('home').hidden=true;$('room').hidden=false;render()};
  ws.onclose=()=>{if(state&&!dead){$('err').textContent='Connexion perdue, reconnexion…';setTimeout(connect,2000)}};
 }
@@ -85,7 +87,7 @@ let account;try{account=localStorage.acc||(localStorage.acc=crypto.randomUUID())
 async function profile(avatar){
  try{const x=await(await fetch('/profile',{method:'POST',body:JSON.stringify({account,avatar})})).json();
   const g=GR.filter(g=>x.xp>=g[1]).length-1,next=GR[g+1];
-  $('me').innerHTML=`<div class="hero">${AV[x.avatar]}</div><h2>${GR[g][0]} · ${x.xp} XP</h2><progress style="width:100%" max="${next?next[1]-GR[g][1]:1}" value="${next?x.xp-GR[g][1]:1}"></progress><p>${next?`Encore ${next[1]-x.xp} XP pour devenir ${next[0]} et débloquer ${AV[g+1]}`:'Grade maximal'}</p><div style="display:flex;gap:4px">${AV.map((a,i)=>`<button type="button" data-av="${i}" class="${i===x.avatar?'on':''}" ${x.xp<GR[i][1]?'disabled':''}>${x.xp<GR[i][1]?'🔒':a}</button>`).join('')}</div><button type="button" data-acc="copy">Copier mon code de compte</button><input id="restore" placeholder="Coller un code de compte"><button type="button" data-acc="load">Retrouver mon compte</button>`;
+  $('me').innerHTML=`<div class="hero">${AV[x.avatar]}</div><h2>${GR[g][0]} · ${x.xp} XP</h2><progress style="width:100%" max="${next?next[1]-GR[g][1]:1}" value="${next?x.xp-GR[g][1]:1}"></progress><p>${next?`Encore ${next[1]-x.xp} XP pour devenir ${next[0]} et débloquer ${AV[g+1]}`:'Grade maximal'}</p><div style="display:flex;gap:4px">${AV.map((a,i)=>`<button type="button" data-av="${i}" class="${i===x.avatar?'on':''}" ${x.xp<GR[i][1]?'disabled':''}>${x.xp<GR[i][1]?'🔒':a}</button>`).join('')}</div>${Object.entries(x.done||{}).map(([t,ok])=>`<p class="done">${ok?'🏆 Résolue':'✓ Terminée'} : ${esc(t)}</p>`).join('')}<button type="button" data-acc="copy">Copier mon code de compte</button><input id="restore" placeholder="Coller un code de compte"><button type="button" data-acc="load">Retrouver mon compte</button>`;
  }catch{$('me').textContent='Compte indisponible.'}
 }
 $('me').onclick=e=>{const b=e.target.closest('button');if(!b)return;
@@ -102,7 +104,9 @@ function renderT(s){
  :`<div class="card paper"><span class="stamp">SECRET</span><h2>Tu es ${s.role}</h2><p>${s.role==='coupable'?'Mens sur tes indices et fais accuser quelqu’un d’autre.':'Trouvez le coupable. Attention : ses annonces peuvent être fausses.'}</p></div><h2>Tes indices</h2>${s.hand.map(c=>`<div class="card">${c.text}${c.used?'<p>Annoncé</p>':btn('share',c.i,'Annoncer')+(s.role==='coupable'?btn('fake',c.i,'Annoncer un mensonge'):'')}</div>`).join('')}<h2>Tableau</h2><div class="card">${s.board.map(t=>`<p>${esc(t)}</p>`).join('')||'<p>Aucune annonce.</p>'}</div><h2>Joueurs</h2>${s.voted?'<p>Vote enregistré.</p>':''}${cards}`;
 }
 const btn=(a,v,t,on,off)=>`<button type="button" class="${on?'on':''}" data-a="${a}" data-v="${v}" ${off?'disabled':''}>${t}</button>`;
-let tab='scene',open=null,seen=0;
+let tab='scene',open=null,seen=0,wrong=null;
+const LV={Facile:1,Normal:2,Difficile:3,Expert:4};
+const badText=()=>{const n=Math.ceil((wrong.until-Date.now())/1000);return n>0?`✗ ${wrong.text} Réessaie dans ${n} s.`:'Tu peux réessayer.'};
 const PINS2=[[232,62],[68,188],[160,188],[160,232],[190,82],[264,44],[264,188]],PINS10=[[190,44],[140,44],[264,188],[232,80],[68,188],[160,188],[188,92],[280,44],[40,92],[264,232]];
 const LOOK={helene:['#6a2530','M18 48Q12 8 36 9T54 48L48 30Q36 16 24 30Z'],nadia:['#4a3b70','M20 40Q14 8 36 10T52 40L46 24H26Z'],hugo:['#6b4a1f','M21 28Q20 6 40 9T51 30Q40 16 21 28Z'],paul:['#33404f','M19 24H53V18Q36 4 19 18Z'],claire:['#5b2d4a','M18 46Q14 10 36 10T54 46L48 52Q52 22 36 22T24 52Z'],emile:['#1f4b6e','M22 26Q24 8 36 9T52 26L46 22H26Z'],sarah:['#2e5a48','M20 60Q10 8 36 10T52 60L46 30Q34 18 26 32Z']};
 Object.assign(LOOK,{yann:LOOK.paul,lise:LOOK.claire,marc:LOOK.hugo,clara:LOOK.sarah,hugom:LOOK.emile,directeur:LOOK.paul});
@@ -132,7 +136,7 @@ function scene(s){
  <path d="M70 72l30-8 14 12-10 6 18 14-8 6-22-16-14 10z" fill="none" stroke="#efe9dc" stroke-dasharray="4 3"/>${pins}</svg>
  ${open===null?'<p>Touche un repère. Les « ? » sont chez tes coéquipiers : faites-les partager.</p>':(c?art(roomOf(open))+evidence(c):art(roomOf(open))+'<div class="card">Un coéquipier détient cette pièce.</div>')}<h2>Les lieux</h2><div class="places">${s.rooms.map(n=>`<figure>${art(n)}<figcaption>${n}</figcaption></figure>`).join('')}</div>`;
 }
-const evidence=c=>`<div class="card paper"><span class="stamp">PIÈCE N° ${c.i+1}</span><h2>${c.title}</h2>${c.text?`<p>${c.text}</p>${c.shared?'<b>✓ Versée au dossier commun</b>':btn('share',c.i,'Partager avec l’équipe')}`:`<p><b>🔒 Indice verrouillé.</b> ${c.q}</p><input id="rg${c.i}" placeholder="Ta réponse" autocomplete="off">${btn('solve',c.i,'Déverrouiller (erreur : −50 XP)',true)}`}</div>`;
+const evidence=c=>`<div class="card paper"><span class="stamp">PIÈCE N° ${c.i+1}</span><h2>${c.title}</h2>${c.text?`<p>${c.text}</p>${c.shared?'<b>✓ Versée au dossier commun</b>':btn('share',c.i,'Partager avec l’équipe')}`:`<p><b>🔒 Indice verrouillé.</b> ${c.q}</p>${c.choices.map((x,k)=>btn('solve',c.i+':'+k,x.toUpperCase())).join('')}${wrong?.clue===c.i?`<p class="bad" id="bad" role="alert">${badText()}</p>`:''}`}</div>`;
 function render(){
  const s=state;let h='';const play=s.phase==='play';
  $('nav').hidden=!play;
@@ -142,7 +146,7 @@ function render(){
  $('nav').innerHTML=[['scene','Lieux'],['clues','Pièces'],['sus','Suspects'],['radio','Radio'+(s.chat.length>seen?' •':'')],['vote','Accuser']].map(([v,t])=>btn('tab',v,t,tab===v)).join('');
  if(s.mode==='traitor'&&s.phase!=='lobby')h=renderT(s);
  else if(s.phase==='lobby'){
-  h=`<div class="card paper"><span class="stamp">CONFIDENTIEL</span><h2>Salle ${code}</h2>${s.players.map(p=>`<p>${AV[p.avatar]} ${esc(p.name)}</p>`).join('')}</div>${btn('invite','','Copier le lien d’invitation')}${s.mode==='traitor'?'<p>Le coupable sera tiré au sort parmi vous.</p>':'<h2>Affaire</h2>'+s.cases.map((t,i)=>btn('case',i,t,s.c===i,!s.host)).join('')}`+(s.host?btn('start','',s.players.length<s.min?'En attente de joueurs':'Lancer l’enquête',true,s.players.length<s.min):'<p>En attente de l’hôte.</p>');
+  h=`<div class="card paper"><span class="stamp">CONFIDENTIEL</span><h2>Salle ${code}</h2>${s.players.map(p=>`<p>${AV[p.avatar]} ${esc(p.name)}</p>`).join('')}</div>${btn('invite','','Copier le lien d’invitation')}${s.mode==='traitor'?'<p>Le coupable sera tiré au sort parmi vous.</p>':'<h2>Affaire</h2>'+[...s.cases].sort((a,b)=>LV[a.level]-LV[b.level]).map(x=>btn('case',x.i,`${'★'.repeat(LV[x.level])} ${x.level} · ${x.title}${x.done===true?' · 🏆 Résolue':x.done===false?' · ✓ Terminée':''}`,s.c===x.i,!s.host)).join('')}`+(s.host?btn('start','',s.players.length<s.min?'En attente de joueurs':'Lancer l’enquête',true,s.players.length<s.min):'<p>En attente de l’hôte.</p>');
  }else if(play){
   if(tab==='scene')h=scene(s);
   if(tab==='clues')h=s.clues.map(evidence).join('')||'<p>Aucune pièce.</p>';
@@ -178,12 +182,13 @@ const act=e=>{
  else if(a==='case')send({type:a,n:+v});
  else if(a==='start')send({type:a});
  else if(a==='share')send({type:a,clue:+v});
- else if(a==='solve')send({type:a,clue:+v,answer:$('rg'+v).value});
+ else if(a==='solve'){const [i,k]=v.split(':').map(Number);send({type:a,clue:i,answer:state.clues.find(c=>c.i===i).choices[k]})}
  else if(a==='ask'||a==='confront')send({type:'ask',who:v,confront:a==='confront'});
  else if(a==='vote')send({type:a,suspect,proofs});
  else if(a==='again')location.href='/';
  else{if(a==='suspect')suspect=v;else proofs=proofs.includes(+v)?proofs.filter(i=>i!==+v):[...proofs,+v].slice(-state.need);render()}
 };
 $('view').onclick=$('nav').onclick=act;
-setInterval(()=>{if(state?.phase!=='play')return $('timer').textContent='';const n=Math.max(0,Math.ceil((end-Date.now())/1000));$('timer').textContent=Math.floor(n/60)+':'+String(n%60).padStart(2,'0')},500);
+setInterval(()=>{if($('bad')&&wrong)$('bad').textContent=badText();
+ if(state?.phase!=='play')return $('timer').textContent='';const n=Math.max(0,Math.ceil((end-Date.now())/1000));$('timer').textContent=Math.floor(n/60)+':'+String(n%60).padStart(2,'0')},500);
 </script></body></html>

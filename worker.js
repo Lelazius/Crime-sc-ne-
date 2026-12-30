@@ -148,7 +148,7 @@ export class Room{
     players:s.players.map(x=>({name:x.name,avatar:x.avatar,xp:x.xp||0,look:x.look,voted:!!s.votes[x.id]})),voted:!!s.votes[p.id],chat:s.chat};
    if(s.mode==='traitor'&&s.phase!=='lobby'){ws.send(JSON.stringify({...base,...view(s,p)}));continue;}
    ws.send(JSON.stringify({...base,
-    phase:s.phase,c:s.c||0,cases:CASES.map((x,i)=>({i,title:x.title,level:x.level,done:p.done?.[x.title]})),title:k.title,intro:k.intro,death:k.death,rooms:k.rooms,need:k.need,total:k.clues.length,
+    phase:s.phase,c:s.c||0,cases:CASES.map((x,i)=>({i,title:x.title,level:x.level,done:p.done?.[x.title]})),title:k.title,intro:k.intro,death:k.death,where:k.w,story:k.s,thread:k.f,rooms:k.rooms,need:k.need,total:k.clues.length,
     solution:s.phase==='end'?{text:k.solution,id:k.culprit,name:k.suspects[k.culprit].name}:null,mode:s.mode,host:s.players[0].id===p.id,left:s.end?Math.max(0,s.end-Date.now()):0,
     clues:[...new Set([...p.clues,...s.shared])].map(clue),voted:!!s.votes[p.id],chat:s.chat,
     suspects:Object.entries(k.suspects).map(([id,x])=>({id,name:x.name,role:x.role,

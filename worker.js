@@ -33,7 +33,7 @@ export class Room{
    const b=await req.json(),x=await this.ctx.storage.get('profile')||{xp:0,avatar:0};
    if(u.pathname==='/add'){x.xp+=b.xp;if(b.name)x.name=b.name;if(b.title){x.done=x.done||{};x.done[b.title]=x.done[b.title]||b.solved;}}
    else if(Number.isInteger(b.avatar)&&b.avatar>=0&&b.avatar<12&&x.xp>=[0,500,1200,2200,3500,5000,7000,10000,14000,19000,26000,35000][b.avatar])x.avatar=b.avatar;
-   if(Array.isArray(b.look)&&b.look.length===3&&b.look.every(v=>Number.isInteger(v)&&v>=0&&v<4))x.look=b.look;
+   if(Array.isArray(b.look)&&b.look.length===7&&b.look.every(v=>Number.isInteger(v)&&v>=0&&v<6))x.look=b.look;
    await this.ctx.storage.put('profile',x);return Response.json(x);
   }
   if(u.pathname!=='/ws'){ // Annuaire des parties ouvertes.

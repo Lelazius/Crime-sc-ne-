@@ -30,6 +30,7 @@ input,select{font-size:16px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 div:has(>[data-av]){display:grid!important;grid-template-columns:repeat(4,1fr);gap:6px}[data-av]{min-height:70px}[data-av] .cop{width:58px!important;height:58px!important}.custom{display:flex;gap:6px}.custom button{font-size:13px}.gr{color:#d9b45b;font-weight:700}
 .paper.found{border-left:8px solid #2f9e58}.paper.found .stamp{color:#1f7a3f;border-color:#1f7a3f}.ev.ok{border-color:#3fbf6f;color:#7fe0a5}
+.hero h2{margin:0;font-size:26px}.hero p{margin:0 0 6px}.custom{display:grid!important;grid-template-columns:1fr 1fr}.art{box-shadow:0 6px 18px #000a}
 </style></head><body><main>
 <div class="logo"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="20" cy="20" r="14" fill="none" stroke="#d9b45b" stroke-width="3"/><path d="M30 30l13 13" stroke="#d9b45b" stroke-width="5" stroke-linecap="round"/><path d="M15 16q1-6 7-5t3 7l-4 4v2M21 28v.5" fill="none" stroke="#c4343c" stroke-width="3" stroke-linecap="round"/></svg><h1>CRIMENIGMA</h1></div><div class="tape"></div><div id="err" role="alert"></div>
 <section id="home"><p>Enquête multijoueur, Seul ou à plusieurs.</p><div id="me" class="card"></div><p></p>
@@ -74,7 +75,7 @@ $('code').value=new URLSearchParams(location.search).get('salle')||'';
 $('talk').onsubmit=e=>{e.preventDefault();send({type:'chat',text:$('msg').value});$('msg').value=''};
 // Policier évolutif : uniforme, casquette, galons, étoiles et lauriers selon le grade n (0 à 11).
 function cop(n,look){
- const [sk,hr,gl]=look||[0,0,0],skin=['#f3c9a2','#dca47a','#b0764e','#7a4a30'][sk],hair=['#2a1c14','#7a3e1d','#d9a53e','#b9bcc4'][hr];
+ const [sk=0,hr=0,gl=0,st=0,ey=0,bd=0,bk=0]=look||[],skin=['#f3c9a2','#e8b48a','#dca47a','#b0764e','#8d5a3b','#5e3a26'][sk],hair=['#2a1c14','#7a3e1d','#d9a53e','#b9bcc4','#b3362b','#111114'][hr];
  const u=['#6fa8dc','#5b93cc','#3f7ab8','#33699f','#2b5785','#24476e','#1e3a5c','#19304d','#14263d','#101d30','#0b1422','#08080c'][n];
  const m=n<4?'#c98a52':n<8?'#d5dde6':'#f2c230';
  const P=(d,f,x='')=>`<path d="${d}" fill="${f}" ${x}/>`,C=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
@@ -83,9 +84,12 @@ function cop(n,look){
  if(n>8)for(let a=0;a<12;a++)s+=P('M50 50L46 2H54Z','#f2c23022',`transform="rotate(${a*30} 50 50)"`);
  s+=P('M10 92Q14 66 37 64L50 72 63 64Q86 66 90 92Q50 108 10 92Z',u)+P('M41 63L50 76 59 63Z','#eef3f8')+P('M48 70h4l3 16-5 6-5-6z','#111a2a');
  s+=P('M43 52h14v13l-7 6-7-6z','#d9a77f')+C(32,44,4,'#e8ba93')+C(68,44,4,'#e8ba93')+P('M32 34H68V46Q66 63 50 65Q34 63 32 46Z',skin);
- s+=P('M32 33q-3 13 3 17l2-15zM68 33q3 13-3 17l-2-15z',hair)+C(38,52,3,'#e0606055')+C(62,52,3,'#e0606055')+P('M50 35H68V46Q66 63 50 65Z','#0000001a');
+ if(bk)s=C(50,50,50,['#1f5a50','#6a2030','#4a3a82','#8a6a1f','#20659a'][bk-1]);
+ s+=P(['M32 33q-3 13 3 17l2-15zM68 33q3 13-3 17l-2-15z','M32 30Q22 56 30 70L37 66 35 34zM68 30Q78 56 70 70L63 66 65 34z','M32 33l3 14 2-13zM68 33q16 8 9 30q-3-14-11-18z','M33 34a6 6 0 10-4 10a6 6 0 005 9l2-18zM67 34a6 6 0 114 10a6 6 0 01-5 9l-2-18z','M0 0'][st],hair)+C(38,52,3,'#e0606055')+C(62,52,3,'#e0606055')+P('M50 35H68V46Q66 63 50 65Z','#0000001a');
  if(gl)s+=P('M36 40h12v9H36zM52 40h12v9H52zM48 43h4',gl===2?'#111c':'none',`stroke="${gl===3?'#f2c230':'#222'}" stroke-width="1.5"`);
- s+=C(42,44,2.4,'#1b1b22')+C(43,43,.8,'#fff')+C(59,43,.8,'#fff')+C(58,44,2.4,'#1b1b22')+P('M43 54q7 5 14 0','none','stroke="#8a4b3a" stroke-width="2" stroke-linecap="round"')+P('M37 39l9-1M54 38l9 1','none','stroke="#3a281e" stroke-width="2"');
+ if(bd)s+=P(['M42 53q8-6 16 0q-8-1-16 0z','M44 59q6 9 12 0q-6 3-12 0z','M33 48Q34 68 50 67T67 48Q60 62 50 58T33 48ZM42 52q8-5 16 0q-8-2-16 0z'][bd-1],hair);
+ const eye=['#1b1b22','#2f6fb8','#2f8a55','#7a4a1f'][ey%4];
+ s+=C(42,44,2.4,eye)+C(43,43,.8,'#fff')+C(59,43,.8,'#fff')+C(58,44,2.4,eye)+P('M43 54q7 5 14 0','none','stroke="#8a4b3a" stroke-width="2" stroke-linecap="round"')+P('M37 39l9-1M54 38l9 1','none','stroke="#3a281e" stroke-width="2"');
  s+=P('M28 27Q30 8 50 7T72 27Z',u)+P('M29 25H71V33H29Z',n<6?'#111a2a':m)+P('M30 33Q50 27 70 33Q50 42 30 33Z','#0a0d14')+P('M50 12l7 4-2 8-5 4-5-4-2-8z',m);
  s+=P('M64 74l9 2-2 9-5 4-4-5z',m);
  for(let k=0;k<Math.min(4,n-1)&&n<6;k++)s+=P(`M20 ${82-k*5}l8 4 8-4`,'none',`stroke="${m}" stroke-width="3"`);
@@ -99,18 +103,25 @@ const AV=Array.from({length:12},(_,i)=>cop(i)),GR=[['Recrue',0],['Stagiaire',500
 let account;try{account=localStorage.acc||(localStorage.acc=crypto.randomUUID())}catch{account=crypto.randomUUID()}
 const grade=xp=>GR.filter(g=>(xp||0)>=g[1]).pop()[0];
 let look=[0,0,0];
+const OPT=[['Peau',6],['Couleur des cheveux',6],['Lunettes',4],['Coiffure',5],['Yeux',4],['Barbe',4],['Fond',6]];
+let studio=false,me=null;
 async function profile(avatar,newLook){
- try{const x=await(await fetch('/profile',{method:'POST',body:JSON.stringify({account,avatar,look:newLook})})).json();
-  const g=GR.filter(g=>x.xp>=g[1]).length-1,next=GR[g+1];
-  $('me').innerHTML=`<div class="hero">${cop(x.avatar,look=x.look||[0,0,0])}</div><div class="custom">${['Peau','Cheveux','Lunettes'].map((n,i)=>`<button type="button" data-look="${i}">${n} ↻</button>`).join('')}</div><h2>${GR[g][0]} · ${x.xp} XP</h2><progress style="width:100%" max="${next?next[1]-GR[g][1]:1}" value="${next?x.xp-GR[g][1]:1}"></progress><p>${next?`Encore ${next[1]-x.xp} XP pour devenir ${next[0]} et débloquer ${AV[g+1]}`:'Grade maximal'}</p><div style="display:flex;gap:4px">${AV.map((a,i)=>`<button type="button" data-av="${i}" class="${i===x.avatar?'on':''}" ${x.xp<GR[i][1]?'disabled':''}>${x.xp<GR[i][1]?'🔒':a}</button>`).join('')}</div>${x.name?`<p>Connecté : <b>${esc(x.name)}</b> <small class="gr">${GR[g][0]}</small></p><button type="button" data-acc="out">Se déconnecter</button>`:`<h2>Mon compte</h2><input id="user" placeholder="Pseudo" maxlength="16" autocomplete="username"><input id="pass" type="password" placeholder="Mot de passe (8 caractères)" autocomplete="current-password"><button type="button" class="go" data-acc="new">Créer mon compte</button><button type="button" data-acc="in">Se connecter</button><p class="bad" id="aerr" hidden></p>`}`;
- if(x.name)$('name').value=x.name;
- }catch{$('me').textContent='Compte indisponible.'}
+ try{me=await(await fetch('/profile',{method:'POST',body:JSON.stringify({account,avatar,look:newLook})})).json();showMe()}
+ catch{$('me').textContent='Compte indisponible.'}
 }
-$('me').onclick=e=>{const b=e.target.closest('button');if(!b)return;
- if(b.dataset.look){const l=[...look],i=+b.dataset.look;l[i]=(l[i]+1)%4;profile(undefined,l)}
- else if(b.dataset.av)profile(+b.dataset.av);
- else if(b.dataset.acc==='out'){setAcc(crypto.randomUUID());$('name').value=''}
- else sign(b.dataset.acc==='new');
+function showMe(){
+ const x=me,g=GR.filter(g=>x.xp>=g[1]).length-1,next=GR[g+1];
+ look=OPT.map((_,i)=>(x.look||[])[i]||0);if(x.name)$('name').value=x.name;
+ $('me').innerHTML=`<div class="hero"><h2>${esc(x.name||'Invité')}</h2><p class="gr">${GR[g][0]} · ${x.xp} XP</p>${cop(x.avatar,look)}</div><progress style="width:100%" max="${next?next[1]-GR[g][1]:1}" value="${next?x.xp-GR[g][1]:1}"></progress><p>${next?`Encore ${next[1]-x.xp} XP pour devenir ${next[0]}`:'Grade maximal'}</p><button type="button" class="go" data-studio="1">${studio?'Fermer':'👮 Mon personnage'}</button>`
+ +(studio?`<div class="custom">${OPT.map(([n,q],i)=>`<button type="button" data-look="${i}">${n} <small>${look[i]+1}/${q}</small></button>`).join('')}</div><h2>Uniforme</h2><div>${AV.map((a,i)=>`<button type="button" data-av="${i}" class="${i===x.avatar?'on':''}" aria-label="${GR[i][0]}" ${x.xp<GR[i][1]?'disabled':''}>${x.xp<GR[i][1]?'🔒':cop(i,look)}</button>`).join('')}</div>${x.name?'<p>Ton personnage est enregistré sur ton compte.</p>':'<p>Crée un compte pour le retrouver sur un autre appareil.</p>'}`:'')
+ +(x.name?'<button type="button" data-acc="out">Se déconnecter</button>':'<h2>Mon compte</h2><input id="user" placeholder="Pseudo" maxlength="16" autocomplete="username"><input id="pass" type="password" placeholder="Mot de passe (8 caractères)" autocomplete="current-password"><button type="button" data-acc="new">Créer mon compte</button><button type="button" data-acc="in">Se connecter</button><p class="bad" id="aerr" hidden></p>');
+}
+$('me').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.studio){studio=!studio;showMe()}
+ else if(d.look){const l=[...look],i=+d.look;l[i]=(l[i]+1)%OPT[i][1];profile(undefined,l)}
+ else if(d.av)profile(+d.av);
+ else if(d.acc==='out'){setAcc(crypto.randomUUID());$('name').value=''}
+ else if(d.acc)sign(d.acc==='new');
 };
 profile();
 function setAcc(v){account=v;try{localStorage.acc=v}catch{}profile()}
@@ -194,27 +205,28 @@ Object.assign(ART,{
 [['BIBLIOTHÈQUE','GALERIE'],['SALON DE MUSIQUE','LOGE'],['JARDIN','COUR'],['SALLE À MANGER','SALLE'],['SALLE DES COFFRES','FOURGON'],['BUREAUX','RÉGIE'],['SURVEILLANCE','POSTE DE GARDE'],['HALL','COULOIR']].forEach(([a,b])=>ART[a]=ART[b]);
 ART['Les quatre invités']=['#1c2238',r(30,26,100,50,'#3a2b3f')+p('M24 28L80 4l56 24z','#5a3a4a')+[40,66,96].map(x=>r(x,40,16,18,'#ffd97a')).join('')+[10,30,52,74,96,118,140].map(x=>p(`M${x} 0l-6 16`,'none')+r(x,8,1,10,'#9fc4ff88')).join('')];
 ART['La nuit du coffre']=['#14202a',o(80,45,36,'#7d8a96')+o(80,45,28,'#56626e')+o(80,45,8,'#d9b45b')+[0,45,90,135].map(a=>`<path d="M80 21v48" stroke="#d9b45b" stroke-width="4" transform="rotate(${a} 80 45)"/>`).join('')];
-const art=n=>`<svg class="art" viewBox="0 0 160 90" role="img" aria-label="${n}"><defs><radialGradient id="lum" cx=".5" cy=".3" r=".8"><stop offset="0" stop-color="#ffe9b0" stop-opacity=".22"/><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".7"/></radialGradient></defs>${r(0,0,160,90,ART[n][0])}${r(0,76,160,14,'#0006')}<ellipse cx="80" cy="78" rx="66" ry="7" fill="#0005"/>${ART[n][1]}<rect width="160" height="90" fill="url(#lum)"/><rect x="2" y="2" width="156" height="86" rx="4" fill="none" stroke="#d9b45b88"/></svg>`;
+const art=n=>`<svg class="art" viewBox="0 0 160 90" role="img" aria-label="${n}"><defs><radialGradient id="lum" cx=".5" cy=".3" r=".8"><stop offset="0" stop-color="#ffe9b0" stop-opacity=".22"/><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".7"/></radialGradient></defs>${r(0,0,160,90,ART[n][0])}<linearGradient id="mur" x2="0" y2="1"><stop offset="0" stop-color="#8fb4ff" stop-opacity=".2"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient>${r(0,0,160,76,'url(#mur)')}${r(0,76,160,14,'#0008')}<path d="M0 76H160M20 90L48 76M62 90L72 76M98 90L88 76M140 90L112 76" stroke="#ffffff1c" fill="none"/><ellipse cx="80" cy="78" rx="66" ry="7" fill="#0005"/><g style="filter:drop-shadow(2px 3px 2px #0009)">${ART[n][1]}</g><rect width="160" height="90" fill="url(#lum)"/><rect x="2" y="2" width="156" height="86" rx="4" fill="none" stroke="#d9b45b88"/></svg>`;
 const roomOf=i=>state.rooms[state.where[i]];
 function scene(s){
  const room=(x,y,w,ht,t)=>`<rect x="${x}" y="${y}" width="${w}" height="${ht}" fill="#16233a" stroke="#6f8fc0"/><svg x="${x+1}" y="${y+1}" width="${w-2}" height="${ht-2}" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice" opacity=".55">${r(0,0,160,90,ART[t][0])}${ART[t][1]}</svg><text x="${x+8}" y="${y+17}" fill="#fff" font-size="9" font-weight="700">${t}</text>`;
  const BOX=[[8,8,200],[212,8,100],[8,140,104],[112,140,100],[212,140,100]],used=[0,0,0,0,0];
  const pins=s.where.map((room,i)=>{const [bx,by,bw]=BOX[room],cols=Math.floor(bw/44),k=used[room]++,x=bx+bw/cols*(k%cols+.5),y=by+46+Math.floor(k/cols)*38;
-  const c=s.clues.find(c=>c.i===i),ok=c?.text;return `<g class="pin${c&&!ok?' todo':''}" data-a="pin" data-v="${i}"><circle cx="${x}" cy="${y}" r="16" fill="${ok?'#3fbf6f':c?'#f2c230':'#39455c'}" stroke="${open===i?'#fff':'none'}" stroke-width="3"/><text x="${x}" y="${y+5}" text-anchor="middle" font-weight="700" fill="${c?'#111':'#aab'}">${ok?'✓':c?i+1:'?'}</text></g>`}).join('');
+  const c=s.clues.find(c=>c.i===i),ok=c?.text;return `<g class="pin${c&&!ok?' todo':''}" data-a="pin" data-v="${i}"><circle cx="${x}" cy="${y}" r="16" fill="${ok?'#3fbf6f':c?'#f2c230':'#39455c'}" stroke="${open===i?'#fff':'none'}" stroke-width="3"/><text x="${x}" y="${y+5}" text-anchor="middle" font-weight="700" fill="${c?'#111':'#aab'}">${ok?'✓ '+num(i):c?num(i):'?'}</text></g>`}).join('');
  const c=s.clues.find(c=>c.i===open);
  return `<div class="card">${art(s.title)}<h2>${s.title}</h2><p>${s.intro}</p><p class="quote">${s.story}</p><p><b>💀 ${s.death[1]}.</b></p><p>Cherche qui ment et qui pouvait être sur place à cette heure.</p></div>
  <svg class="map" viewBox="0 0 320 260">${room(8,8,200,112,s.rooms[0])}${room(212,8,100,112,s.rooms[1])}${room(8,140,104,112,s.rooms[2])}${room(112,140,100,112,s.rooms[3])}${room(212,140,100,112,s.rooms[4])}${pins}</svg>
  ${open===null?'<p>Chaque pastille est dans la pièce de son indice. <b style="color:#f2c230">Jaune</b> : à déverrouiller. <b style="color:#3fbf6f">Vert ✓</b> : trouvé. <b>?</b> : chez un coéquipier.</p>':(c?art(roomOf(open))+evidence(c):art(roomOf(open))+'<div class="card">Un coéquipier détient cette pièce.</div>')}<h2>Les lieux</h2><div class="places">${s.rooms.map(n=>`<figure>${art(n)}<figcaption>${n}</figcaption></figure>`).join('')}</div>`;
 }
-const evidence=c=>`<div class="card paper${c.text?' found':''}" data-piece="${c.i}"><span class="stamp">PIÈCE N° ${c.i+1}</span><h2>${c.title}</h2>${c.text?`${c.time?`<b>🕒 ${hm(c.time)}</b>`:''}<p>${c.text}</p>${c.shared?'<b>✓ Versée au dossier commun</b>':btn('share',c.i,'Partager avec l’équipe')}`:`<p><b>🔒 Indice verrouillé.</b> ${c.q}</p>${c.choices.map((x,k)=>btn('solve',c.i+':'+k,x.toUpperCase())).join('')}${wrong?.clue===c.i?`<p class="bad" id="bad" role="alert">${badText()}</p>`:''}`}</div>`;
+const evidence=c=>`<div class="card paper${c.text?' found':''}" data-piece="${c.i}"><span class="stamp">PIÈCE N° ${num(c.i)}</span><h2>${c.title}</h2>${c.text?`${c.time?`<b>🕒 ${hm(c.time)}</b>`:''}<p>${c.text}</p>${c.shared?'<b>✓ Versée au dossier commun</b>':btn('share',c.i,'Partager avec l’équipe')}`:`<p><b>🔒 Indice verrouillé.</b> ${c.q}</p>${c.choices.map((x,k)=>btn('solve',c.i+':'+k,x.toUpperCase())).join('')}${wrong?.clue===c.i?`<p class="bad" id="bad" role="alert">${badText()}</p>`:''}`}</div>`;
 const hm=t=>t.replace(':',' h ').replace(' h 00',' h');
+const num=i=>state.where.map((_,k)=>k).sort((a,b)=>state.where[a]-state.where[b]||a-b).indexOf(i)+1;
 function thread(s){
  const known=s.clues.filter(c=>c.text).map(c=>c.i);
- return `<div class="card"><h2>Le fil rouge</h2>${s.thread.map(([q,l],n)=>{const ok=l.every(i=>known.includes(i));return `<div class="ev${ok?' ok':''}"><b>${ok?'✓':n+1}</b><span>${q}<br><small>${ok?'Relis':'Cherche'} : pièce${l.length>1?'s':''} ${l.map(i=>i+1).join(' et ')}</small></span></div>`}).join('')}</div>`;
+ return `<div class="card"><h2>Le fil rouge</h2>${s.thread.map(([q,l],n)=>{const ok=l.every(i=>known.includes(i));return `<div class="ev${ok?' ok':''}"><b>${ok?'✓':n+1}</b><span>${q}<br><small>${ok?'Relis':'Cherche'} : pièce${l.length>1?'s':''} ${l.map(num).sort((a,b)=>a-b).join(' et ')}</small></span></div>`}).join('')}</div>`;
 }
 function timeline(s){
  const key=t=>t<'06:00'?'1'+t:'0'+t;
- const l=[...s.clues.filter(c=>c.text&&c.time).map(c=>[c.time,`${c.title} (pièce ${c.i+1})`]),[s.death[0],s.death[1],true]].sort((a,b)=>key(a[0]).localeCompare(key(b[0])));
+ const l=[...s.clues.filter(c=>c.text&&c.time).map(c=>[c.time,`${c.title} (pièce ${num(c.i)})`]),[s.death[0],s.death[1],true]].sort((a,b)=>key(a[0]).localeCompare(key(b[0])));
  return `<div class="card"><h2>Chronologie</h2>${l.map(([t,x,d])=>`<div class="ev${d?' dead':''}"><b>${hm(t)}</b><span>${d?'💀 ':''}${x}</span></div>`).join('')}<p>Elle se complète quand tu déverrouilles des indices ou que l’équipe en partage.</p></div>`;
 }
 let screen='',known=null,animEnd;
@@ -232,7 +244,7 @@ let h='';const play=s.phase==='play';
   h=`<div class="card paper"><span class="stamp">CONFIDENTIEL</span><h2>Salle ${code}</h2>${s.players.map(p=>`<p>${cop(p.avatar,p.look)} ${esc(p.name)} <small class="gr">${grade(p.xp)}</small></p>`).join('')}</div>${btn('invite','','Copier le lien d’invitation')}${s.mode==='traitor'?'<p>Le coupable sera tiré au sort parmi vous.</p>':'<h2>Affaire</h2>'+art(s.cases.find(x=>x.i===s.c).title)+[...s.cases].sort((a,b)=>LV[a.level]-LV[b.level]).map(x=>btn('case',x.i,`${'★'.repeat(LV[x.level])} ${x.level} · ${x.title}${x.done===true?' · 🏆 Résolue':x.done===false?' · ✓ Terminée':''}`,s.c===x.i,!s.host)).join('')}`+(s.host?btn('start','',s.players.length<s.min?'En attente de joueurs':'Lancer l’enquête',true,s.players.length<s.min):'<p>En attente de l’hôte.</p>');
  }else if(play){
   if(tab==='scene')h=scene(s);
-  if(tab==='clues')h=thread(s)+timeline(s)+s.clues.map(evidence).join('')||'<p>Aucune pièce.</p>';
+  if(tab==='clues')h=thread(s)+timeline(s)+[...s.clues].sort((a,b)=>num(a.i)-num(b.i)).map(evidence).join('')||'<p>Aucune pièce.</p>';
   if(tab==='sus')h=s.suspects.map(x=>`<div class="card"><div class="sus">${face(x.id)}<div><h2>${x.name}</h2>${x.role}</div></div>${x.alibi?`<p class="quote">« ${x.alibi} »</p>`:btn('ask',x.id,'Interroger')}${x.confront?`<p class="quote"><span class="stamp">AVEU PARTIEL</span><br>« ${x.confront} »</p>`:x.alibi?btn('confront',x.id,x.canConfront?'Confronter à la preuve':'🔒 Preuve partagée manquante',false,!x.canConfront):''}</div>`).join('');
   if(tab==='vote')h=s.voted?'<div class="card">Vote scellé. En attente des autres.</div>':'<h2>Le coupable</h2>'+s.suspects.map(x=>btn('suspect',x.id,x.name,suspect===x.id)).join('')+`<h2>${s.need} preuves</h2><p>Mauvais coupable : −200 XP. Mauvaise preuve : −150 XP.</p>`+s.clues.filter(c=>c.text).map(c=>btn('proof',c.i,c.title,proofs.includes(c.i))).join('')+btn('vote','','Sceller mon accusation',true,!suspect||proofs.length!==s.need);
  }else{

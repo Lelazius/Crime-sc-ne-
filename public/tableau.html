@@ -1,0 +1,59 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Crimenigma · Le Tableau</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b0f18;color:#efe9dc;font:16px/1.5 system-ui,sans-serif}main{max-width:560px;margin:auto;padding:14px 14px 60px}
+h1{font:700 24px Georgia,serif;color:#d9b45b;text-align:center;letter-spacing:.1em;margin:6px 0}h2{font-size:17px;margin:24px 0 8px;color:#d9b45b}
+.card{background:#151d2d;border:1px solid #2b3954;border-radius:14px;padding:12px;margin:8px 0}.card p{margin:4px 0}
+button,input{font:inherit;width:100%;padding:12px;margin:4px 0;border-radius:10px;border:1px solid #40506e;background:#1d2940;color:#efe9dc}button.go,button.on{background:#f2c230;color:#111;font-weight:700}button:disabled{opacity:.4}
+table{width:100%;border-collapse:collapse;table-layout:fixed}th{font-size:12px;padding:4px;text-align:left}td button{height:52px;font-size:22px;margin:0;padding:0}.y{background:#1f6b43}.n{background:#7a2a30}
+#top{position:sticky;top:0;background:#0b0f18;text-align:center;font-weight:700;color:#f2c230;padding:calc(env(safe-area-inset-top) + 6px) 0 6px;z-index:2}#err{color:#ff8d96;text-align:center}[hidden]{display:none!important}
+</style></head><body><main><h1>LE TABLEAU</h1><p id="err" role="alert"></p>
+<section id="home"><p>Prototype, 1 à 4 joueurs. « Le silence du 402 » : 3 manches de 4 minutes, un seul tableau pour l’équipe.</p>
+<input id="name" maxlength="16" placeholder="Ton pseudo"><button class="go" id="create">Créer une salle</button><input id="code" maxlength="5" placeholder="Code de la salle"><button id="join">Rejoindre</button><p><a href="/" style="color:#9fc4ff">Retour au jeu</a></p></section>
+<section id="game" hidden><div id="top"></div><div id="view"></div>
+<form id="talk"><input id="msg" maxlength="200" placeholder="Message à l’équipe"><button>Envoyer</button></form></section></main>
+<script>
+const $=id=>document.getElementById(id),esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let ws,s,code,creating,end,dead;
+let token;try{token=sessionStorage.bt||(sessionStorage.bt=crypto.randomUUID())}catch{token=crypto.randomUUID()}
+const send=o=>ws?.readyState===1&&ws.send(JSON.stringify(o));
+function connect(){
+ ws=new WebSocket(location.origin.replace('http','ws')+'/tableau-ws?code='+code);
+ ws.onopen=()=>send({type:'join',token,name:$('name').value,create:creating});
+ ws.onmessage=e=>{const d=JSON.parse(e.data);if(d.error){$('err').textContent=d.error;if(!s){dead=true;ws.close()}return}
+  $('err').textContent='';s=d;creating=false;end=Date.now()+d.left;$('home').hidden=true;$('game').hidden=false;render()};
+ ws.onclose=()=>{if(s&&!dead){$('err').textContent='Reconnexion…';setTimeout(connect,2000)}};
+}
+function enter(c){
+ if(!$('name').value.trim())return $('err').textContent='Choisis un pseudo.';
+ creating=c;dead=false;code=c?Array.from(crypto.getRandomValues(new Uint8Array(5)),n=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[n%24]).join(''):$('code').value.trim().toUpperCase();
+ if(code.length!==5)return $('err').textContent='Le code contient 5 lettres.';connect();
+}
+$('create').onclick=()=>enter(true);$('join').onclick=()=>enter(false);$('code').value=new URLSearchParams(location.search).get('salle')||'';
+$('talk').onsubmit=e=>{e.preventDefault();send({type:'chat',text:$('msg').value});$('msg').value=''};
+const btn=(a,v,t,c='',off)=>`<button type="button" class="${c}" data-a="${a}" data-v="${esc(v)}" ${off?'disabled':''}>${t}</button>`;
+function board(){
+ return `<h2>Le tableau de l’équipe</h2><p>Touche une case : ? → ✓ oui → ✗ non. Le coupable a ✓ mobile, ✓ moyen et ✗ alibi.</p><table><tr><th>Suspect</th>${s.cols.map(c=>`<th>${c}</th>`).join('')}</tr>${s.suspects.map((n,i)=>`<tr><th>${n}</th>${s.cols.map((_,j)=>{const v=s.grid[i+'-'+j]||0;return `<td>${btn('cell',i+'-'+j,['?','✓','✗'][v],['','y','n'][v])}</td>`}).join('')}</tr>`).join('')}</table>`;
+}
+const log=()=>`<h2>Journal d’équipe</h2><div class="card">${s.log.map(l=>`<p><b>${esc(l.who)}</b> : ${esc(l.text)}</p>`).join('')||'<p>Rien pour l’instant. Racontez vos découvertes.</p>'}</div>`;
+function render(){
+ let h='';$('talk').hidden=s.phase==='lobby';
+ if(s.phase==='lobby')h=`<h2>Salle ${code}</h2>${btn('invite','','Copier le lien d’invitation')}<div class="card">${s.players.map(p=>`<p>${esc(p.name)}</p>`).join('')}</div>${s.host?btn('start','','Commencer','go'):'<p>En attente de l’hôte.</p>'}<p>Les 4 métiers sont répartis entre les joueurs.</p>`;
+ else if(s.phase==='play'){
+  const r=s.riddle;
+  h=`<div class="card"><p>Marc Delcourt, directeur d’hôtel, est mort dans la chambre 402, verrou fermé de l’intérieur.</p></div><div class="card">${s.players.map(p=>`<p><b>${esc(p.name)}</b> : ${p.roles.join(', ')}${p.ready?' · prêt':''}</p>`).join('')}</div>`
+  +s.roles.map(x=>`<h2>${x.name} · ${x.actions} action${x.actions>1?'s':''}</h2>`+x.cards.map(c=>c.found?`<div class="card"><p><b>${c.action}</b></p><p>${c.found}</p>${c.told?'<p>✓ Transmis à l’équipe</p>':btn('tell',x.r+'-'+c.i,'Transmettre à l’équipe')}</div>`:btn('act',x.r+'-'+c.i,c.action,'',x.actions<1)).join('')).join('')
+  +`<h2>Énigme de la manche</h2><div class="card">${r.done?'<p>✓ Résolue : une action bonus pour l’équipe, au premier métier qui l’utilise.</p>':`<p>${r.q}</p><p>Bonne réponse : une action bonus pour l’équipe. Un essai chacun.</p>${r.choices.map(c=>btn('riddle',c,c,'',r.tried)).join('')}`}</div>`
+  +board()+log()+btn('ready','',s.ready?'En attente des autres…':s.round<3?'Prêt pour la manche suivante':'Prêt à accuser','go',s.ready);
+ }else if(s.phase==='vote')h=board()+log()+'<h2>L’accusation de l’équipe</h2><p>La majorité l’emporte.</p>'+s.suspects.map((n,i)=>btn('vote',i,n,s.vote===i?'on':'')).join('');
+ else h=`<div class="card"><h2>${s.verdict.win?'🏆 Affaire résolue':'Le coupable s’échappe'}</h2><p>${s.verdict.text}</p></div>`+board()+btn('again','','Rejouer','go');
+ $('view').innerHTML=h;clock();
+}
+function clock(){if(!s)return;const n=Math.max(0,Math.ceil((end-Date.now())/1000));$('top').textContent=s.phase==='play'?`Manche ${s.round}/3 · ${Math.floor(n/60)}:${String(n%60).padStart(2,'0')}`:''}
+setInterval(clock,500);
+$('view').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const {a,v}=b.dataset;
+ if(a==='invite'){const u=location.origin+'/tableau?salle='+code;navigator.clipboard.writeText(u).then(()=>b.textContent='Lien copié',()=>b.textContent=u)}
+ else if(a==='again')location.href='/tableau';
+ else if(a==='act'){const [role,card]=v.split('-').map(Number);send({type:a,role,card})}
+ else send({type:a,key:v,cell:v,answer:v,suspect:+v});
+};
+</script></body></html>

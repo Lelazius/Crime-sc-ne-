@@ -1,0 +1,77 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Crimenigma · La scène de crime</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080a10;color:#efe9dc;font:15px/1.45 system-ui,sans-serif}main{max-width:520px;margin:auto;padding:8px 10px 30px}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:env(safe-area-inset-top)}h1{font:700 17px Georgia,serif;color:#d9b45b;margin:0;letter-spacing:.06em}
+button,a.b{font:inherit;padding:11px;border-radius:10px;border:1px solid #40506e;background:#1d2940;color:#efe9dc;text-decoration:none}button.on,button.go{background:#f2c230;color:#111;font-weight:700}
+.row{display:flex;gap:6px;margin:8px 0}.row button{flex:1}
+#scene{display:block;width:100%;border-radius:14px;border:2px solid #2d3b55;user-select:none;-webkit-user-select:none}.light #scene{touch-action:none}
+[data-o]{cursor:pointer}.found .ring{display:block}.ring{display:none}
+.card{background:#151d2d;border:1px solid #2b3954;border-radius:14px;padding:12px;margin:8px 0}.card p{margin:4px 0}.card button{width:100%;margin-top:6px}
+#pop{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 14px);max-width:500px;margin:auto;background:#eadfc4;color:#2a2318;border-radius:12px;padding:14px;box-shadow:0 10px 40px #000;animation:up .3s}#pop button{width:100%;margin-top:8px}
+@keyframes up{from{opacity:0;translate:0 30px}}[hidden]{display:none!important}
+</style></head><body><main>
+<header><a class="b" href="/">← Retour</a><h1>L’ATELIER DE L’HORLOGER</h1><span id="count"></span></header>
+<div id="intro" class="card"><p>Mardi soir. Augustin Vasse, horloger, est retrouvé mort dans son atelier.</p><p><b>Fouille la scène.</b> Touche ce qui te paraît suspect. Certaines choses ne se voient qu’à la lampe torche ou à la lampe UV : choisis l’outil puis glisse ton doigt.</p><button class="go" id="go">Entrer dans l’atelier</button></div>
+<div id="game" hidden><div class="row"><button data-mode="day" class="on">💡 Plafonnier</button><button data-mode="torch">🔦 Torche</button><button data-mode="uv">🟣 UV</button></div>
+<svg id="scene" viewBox="0 0 360 500"></svg>
+<div class="row"><button id="notes">📋 Carnet</button><button id="who">🕵️ Suspects</button><button class="go" id="solve">Conclure</button></div><div id="panel"></div></div>
+<div id="pop" hidden></div></main>
+<script>
+const $=id=>document.getElementById(id);
+const R=(x,y,w,h,f,e='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" ${e}/>`,C=(x,y,r,f,e='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${e}/>`,P=(d,f,e='')=>`<path d="${d}" fill="${f}" ${e}/>`;
+const clock=(x,y,r,h,m)=>C(x,y,r,'#c99a5b')+C(x,y,r-4,'#f1e7cf')+P(`M${x} ${y}l${Math.sin(h*Math.PI/6+m*Math.PI/360)*r*.45} ${-Math.cos(h*Math.PI/6+m*Math.PI/360)*r*.45}M${x} ${y}l${Math.sin(m*Math.PI/30)*r*.68} ${-Math.cos(m*Math.PI/30)*r*.68}`,'none','stroke="#222" stroke-width="2" stroke-linecap="round"');
+// Objets : [nom, constat, utile, dessin, zone x,y,r]
+const O={
+montre:['Montre à gousset','Le verre est brisé. Les aiguilles sont arrêtées à 21 h 15 : elle s’est cassée dans la chute.',1,clock(205,440,13,9,15)+P('M214 431q20-18 34-6','none','stroke="#c99a5b" stroke-width="2"')+P('M198 434l14 12M210 433l-6 16','none','stroke="#fff" stroke-width="1"'),205,440,24],
+vitre:['Fenêtre cassée','Les éclats sont tombés dehors, dans la cour. La vitre a été cassée depuis l’intérieur : l’effraction est fausse.',1,P('M262 70l22 30-8 18 20 12 6 34 14-30 22 4-20-24 12-22-30 6z','#05070c')+P('M262 70l22 30M296 130l-34 24M316 134l22 30M318 108l22-30','none','stroke="#dfe9ff" stroke-width="1"'),300,115,40],
+pendule:['Grande pendule','Un des deux poids en fonte manque. C’est sans doute l’arme.',1,R(20,120,62,250,'url(#wood)')+clock(51,158,24,10,10)+R(30,200,42,140,'#140d08')+P('M42 200v70M62 200v96','none','stroke="#c99a5b"')+R(35,270,14,34,'url(#brass)'),51,270,34],
+agenda:['Calendrier','« Lise : cours du soir le mardi, 20 h à 22 h. » L’école a tamponné sa présence d’aujourd’hui.',1,R(108,95,50,60,'#eee5d0')+R(108,95,50,14,'#a83232')+P('M115 120h36M115 130h36M115 140h24','none','stroke="#777"')+C(144,142,6,'none','stroke="#2a5aa8" stroke-width="2"'),133,125,34],
+radio:['Carnet météo','L’horloger note : « Pluie à partir de 20 h. Avant, sec toute la journée. »',1,R(232,268,44,30,'#eee5d0','transform="rotate(-8 254 283)"')+P('M238 278h30M238 285h30M238 292h18','none','stroke="#555"'),254,283,26],
+echarpe:['Écharpe rouge','Elle est couverte de poussière et d’une toile d’araignée : elle traîne ici depuis des semaines.',0,P('M318 205q-18 8-14 30l-8 72 16 2 8-66 10 58 14-4-14-66q6-22-12-26z','#a8323c')+P('M300 230l34 10M304 220l26 26','none','stroke="#fff5" stroke-width=".6"'),318,250,32],
+tasse:['Tasse avec rouge à lèvres','Le café a séché et moisi. Cette visite date de plusieurs jours.',0,R(100,278,24,20,'#e8e2d4','rx="3"')+P('M124 282q12 6 0 12','none','stroke="#e8e2d4" stroke-width="3"')+R(103,278,10,4,'#c0354f'),112,288,22],
+caisse:['Caisse','La caisse est vide. Mais le carnet de comptes montre qu’elle l’est chaque soir après la banque.',0,R(165,270,50,30,'url(#brass)','rx="3"')+R(172,276,36,8,'#222')+C(190,292,3,'#222'),190,285,26],
+talon:['Talon de livraison','Sous l’établi : un talon « Mardi Express », la société de Marco, daté d’aujourd’hui, 21 h 05.',1,P('M112 398l36-6 6 22-38 6z','#d9d2bd')+P('M118 402l26-4M120 409l20-3','none','stroke="#333"'),133,408,26],
+pas:['Traces de pas','Des semelles boueuses, pointure 44, partent de la porte jusqu’à l’établi. Personne n’a forcé la fenêtre.',1,[[326,462,-70],[296,444,-62],[264,432,-75],[236,406,-40],[222,376,-20]].map(([x,y,a])=>`<g transform="translate(${x} ${y}) rotate(${a})"><ellipse rx="7" ry="13" fill="#b78bff"/><ellipse cy="19" rx="5" ry="6" fill="#b78bff"/></g>`).join(''),270,430,38]};
+const S=[['Lise, apprentie','Pointure 37. « J’étais à mon cours du soir. »'],['Marco, livreur','Pointure 44. « J’ai livré à 18 h et je ne suis jamais revenu. »'],['Hélène, voisine','Pointure 36. « Je ne suis pas sortie de chez moi. »']];
+const Q=[['À quelle heure est-il mort ?',['18 h','21 h 15','22 h'],1],['Par où le meurtrier est-il entré ?',['Par la fenêtre','Par la porte','Par la cave'],1],['Qui est le meurtrier ?',['Lise','Marco','Hélène'],1]];
+let mode='day',found=new Set,lives=3,pos=[180,380],ans=[],t0;
+const KEYS=Object.keys(O).filter(k=>O[k][2]);
+function draw(){
+ const obj=k=>{const o=O[k],hide=k==='pas'&&mode!=='uv'||k==='talon'&&mode!=='torch'&&!found.has(k);return hide?'':`<g data-o="${k}" class="${found.has(k)?'found':''}">${o[3]}<circle cx="${o[4]}" cy="${o[5]}" r="${o[6]}" fill="#fff" fill-opacity="0"/><g class="ring"><circle cx="${o[4]+o[6]*.6}" cy="${o[5]-o[6]*.6}" r="9" fill="${o[2]?'#2fae62':'#6b7280'}"/><text x="${o[4]+o[6]*.6}" y="${o[5]-o[6]*.6+4}" text-anchor="middle" font-size="11" fill="#fff">✓</text></g></g>`};
+ $('scene').innerHTML=`<defs><linearGradient id="wall" x2="0" y2="1"><stop stop-color="#3d4a5c"/><stop offset="1" stop-color="#242b38"/></linearGradient><linearGradient id="floor" x2="0" y2="1"><stop stop-color="#4a3424"/><stop offset="1" stop-color="#1f150e"/></linearGradient><linearGradient id="wood" x2="1"><stop stop-color="#7a4b2b"/><stop offset=".5" stop-color="#5a3520"/><stop offset="1" stop-color="#2e1a0f"/></linearGradient><linearGradient id="brass" x2="1" y2="1"><stop stop-color="#f3da94"/><stop offset=".5" stop-color="#b8903e"/><stop offset="1" stop-color="#5d451a"/></linearGradient><radialGradient id="hole"><stop offset=".45" stop-color="#000"/><stop offset="1" stop-color="#fff"/></radialGradient><radialGradient id="lamp"><stop stop-color="#ffe6a8" stop-opacity=".45"/><stop offset="1" stop-color="#ffe6a8" stop-opacity="0"/></radialGradient><mask id="m">${R(0,0,360,500,'#fff')}<circle class="beam" cx="${pos[0]}" cy="${pos[1]}" r="82" fill="url(#hole)"/></mask><clipPath id="uvc"><circle class="beam" cx="${pos[0]}" cy="${pos[1]}" r="82"/></clipPath></defs>
+ ${R(0,0,360,360,'url(#wall)')}${R(0,360,360,140,'url(#floor)')}${P('M0 385H360M0 420H360M0 462H360M70 360L40 500M180 360V500M290 360l30 140','none','stroke="#0006"')}
+ ${R(250,60,100,120,'#5a3a22','rx="4"')}${R(258,68,84,104,'#16233f')}${P('M270 75l-8 20M295 90l-8 20M325 80l-8 20M315 140l-8 20','none','stroke="#8fb4ff88"')}${P('M300 68v104M258 120h84','none','stroke="#5a3a22" stroke-width="5"')}
+ ${clock(190,70,22,3,40)}${clock(232,215,17,7,5)}${clock(130,215,15,1,25)}${R(108,232,140,6,'url(#wood)')}
+ ${P('M180 0v38','none','stroke="#111" stroke-width="2"')}${P('M160 58q4-22 20-22t20 22z','url(#brass)')}<ellipse cx="180" cy="190" rx="170" ry="180" fill="url(#lamp)"/>
+ ${R(92,298,198,16,'url(#wood)')}${R(102,314,12,86,'url(#wood)')}${R(268,314,12,86,'url(#wood)')}${R(114,314,154,96,'#0009')}
+ ${P('M92 468q16-34 58-26l44 10q10-26 30-20 20 10 4 28l-22 14-52 2-48 6z','#2b3348')}${C(232,432,14,'#c9a58a')}
+ ${['pendule','vitre','agenda','echarpe','tasse','caisse','radio','talon','montre'].map(obj).join('')}
+ ${mode==='day'?'':R(0,0,360,500,mode==='uv'?'#0b0430':'#000',`opacity="${mode==='uv'?.86:.94}" mask="url(#m)" pointer-events="none"`)}
+ ${mode==='uv'?`<g clip-path="url(#uvc)">${obj('pas')}</g><circle class="beam2" cx="${pos[0]}" cy="${pos[1]}" r="80" fill="#8a4bff" opacity=".18" pointer-events="none"/>`:''}`;
+ $('count').textContent=`${KEYS.filter(k=>found.has(k)).length}/${KEYS.length}`;
+}
+const pop=(h)=>{$('pop').innerHTML=h+'<button data-close>Continuer</button>';$('pop').hidden=false};
+function move(e){if(mode==='day')return;const s=$('scene'),b=s.getBoundingClientRect();pos=[(e.clientX-b.left)/b.width*360,(e.clientY-b.top)/b.height*500];s.querySelectorAll('.beam,.beam2').forEach(c=>{c.setAttribute('cx',pos[0]);c.setAttribute('cy',pos[1])})}
+$('scene').addEventListener('pointerdown',move);$('scene').addEventListener('pointermove',move);
+$('scene').addEventListener('click',e=>{const g=e.target.closest('[data-o]');if(!g)return;const k=g.dataset.o,o=O[k];
+ if(mode!=='day'&&Math.hypot(o[4]-pos[0],o[5]-pos[1])>100)return;
+ found.add(k);draw();pop(`<b>${o[0]}</b><p>${o[1]}</p>`)});
+$('go').onclick=()=>{$('intro').hidden=true;$('game').hidden=false;t0=Date.now();draw()};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.close!==undefined)$('pop').hidden=true;
+ else if(b.dataset.mode){mode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('on',x===b));$('game').classList.toggle('light',mode!=='day');draw()}
+ else if(b.id==='notes')$('panel').innerHTML=[...found].map(k=>`<div class="card"><b>${O[k][0]}</b><p>${O[k][1]}</p></div>`).join('')||'<p class="card">Carnet vide. Fouille la scène.</p>';
+ else if(b.id==='who')$('panel').innerHTML=S.map(([n,t])=>`<div class="card"><b>${n}</b><p>${t}</p></div>`).join('');
+ else if(b.id==='solve'){const n=KEYS.filter(k=>found.has(k)).length;
+  if(n<5)return pop(`<b>Pas encore</b><p>Il te faut au moins 5 indices utiles (tu en as ${n}). As-tu utilisé la torche et l’UV ?</p>`);
+  ans=[];ask()}
+ else if(b.dataset.a){const i=ans.length;
+  if(+b.dataset.a!==Q[i][2]){lives--;$('panel').innerHTML='';return pop(lives?`<b>Ça ne colle pas</b><p>Il te reste ${lives} essai${lives>1?'s':''}. Relis ton carnet.</p>`:'<b>Affaire classée sans suite</b><p>Le meurtrier s’échappe. Recharge la page pour recommencer.</p>')}
+  ans.push(1);ask()}
+});
+function ask(){
+ if(!lives)return;
+ const i=ans.length;if(i<Q.length){$('panel').innerHTML=`<div class="card"><b>${Q[i][0]}</b>${Q[i][1].map((x,k)=>`<button data-a="${k}">${x}</button>`).join('')}</div>`;$('panel').scrollIntoView({behavior:'smooth'});return}
+ const m=Math.max(1,Math.round((Date.now()-t0)/6e4));$('panel').innerHTML=`<div class="card"><h2>🏆 Affaire résolue ${'★'.repeat(lives)}</h2><p>Marco revient à 21 h 05 sous la pluie, entre par la porte et frappe avec le poids de la pendule. La montre se brise à 21 h 15. Il casse ensuite la vitre pour faire croire à un cambriolage.</p><p>Temps : environ ${m} min.</p></div>`;$('panel').scrollIntoView({behavior:'smooth'});
+}
+</script></body></html>

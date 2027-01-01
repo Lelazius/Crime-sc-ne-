@@ -1,9 +1,17 @@
+import {Board} from './tableau.js';
+export {Board};
 import {auth} from './auth.js';
 import {makeRiddles,newRiddle} from './riddles.js';
 import {deal,announce,verdict,view} from './traitor.js';
 const MAX={solo:1,coop:4,traitor:6},MIN={solo:1,coop:2,traitor:3};
 import {CASES,results,clean} from './game.js';
 export default {async fetch(req,env){
+ const t=new URL(req.url);
+ if(t.pathname==='/tableau-ws'){
+  const code=t.searchParams.get('code')||'';
+  if(!/^[A-Z]{5}$/.test(code)||req.headers.get('Upgrade')!=='websocket')return new Response('Requête invalide',{status:400});
+  return env.BOARDS.get(env.BOARDS.idFromName(code)).fetch(req);
+ }
  if(new URL(req.url).pathname==='/auth'&&req.method==='POST'){
   const b=await req.json().catch(()=>({})),name=String(b.name||''),pass=String(b.pass||''),account=String(b.account||'');
   if(!/^[\p{L}\d_-]{3,16}$/u.test(name))return Response.json({error:'Pseudo : 3 à 16 lettres ou chiffres.'});
@@ -33,7 +41,7 @@ export class Room{
    const b=await req.json(),x=await this.ctx.storage.get('profile')||{xp:0,avatar:0};
    if(u.pathname==='/add'){x.xp+=b.xp;if(b.name)x.name=b.name;if(b.title){x.done=x.done||{};x.done[b.title]=x.done[b.title]||b.solved;}}
    else if(Number.isInteger(b.avatar)&&b.avatar>=0&&b.avatar<12&&x.xp>=[0,500,1200,2200,3500,5000,7000,10000,14000,19000,26000,35000][b.avatar])x.avatar=b.avatar;
-   if(Array.isArray(b.look)&&b.look.length===7&&b.look.every(v=>Number.isInteger(v)&&v>=0&&v<6))x.look=b.look;
+   if(Array.isArray(b.look)&&b.look.length===13&&b.look.every(v=>Number.isInteger(v)&&v>=0&&v<6))x.look=b.look;
    await this.ctx.storage.put('profile',x);return Response.json(x);
   }
   if(u.pathname!=='/ws'){ // Annuaire des parties ouvertes.

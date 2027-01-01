@@ -31,6 +31,7 @@ input,select{font-size:16px}
 div:has(>[data-av]){display:grid!important;grid-template-columns:repeat(4,1fr);gap:6px}[data-av]{min-height:70px}[data-av] .cop{width:58px!important;height:58px!important}.custom{display:flex;gap:6px}.custom button{font-size:13px}.gr{color:#d9b45b;font-weight:700}
 .paper.found{border-left:8px solid #2f9e58}.paper.found .stamp{color:#1f7a3f;border-color:#1f7a3f}.ev.ok{border-color:#3fbf6f;color:#7fe0a5}
 .hero h2{margin:0;font-size:26px}.hero p{margin:0 0 6px}.custom{display:grid!important;grid-template-columns:1fr 1fr}.art{box-shadow:0 6px 18px #000a}
+.sus svg{width:104px!important;height:122px!important;border-radius:12px;box-shadow:0 6px 16px #000a}.hero .cop{width:210px!important;height:231px!important;filter:drop-shadow(0 12px 20px #000c)}.cop{height:44px}[data-av] .cop{width:58px!important;height:64px!important}
 </style></head><body><main>
 <div class="logo"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="20" cy="20" r="14" fill="none" stroke="#d9b45b" stroke-width="3"/><path d="M30 30l13 13" stroke="#d9b45b" stroke-width="5" stroke-linecap="round"/><path d="M15 16q1-6 7-5t3 7l-4 4v2M21 28v.5" fill="none" stroke="#c4343c" stroke-width="3" stroke-linecap="round"/></svg><h1>CRIMENIGMA</h1></div><div class="tape"></div><div id="err" role="alert"></div>
 <section id="home"><p>Enquête multijoueur, Seul ou à plusieurs.</p><div id="me" class="card"></div><p></p>
@@ -73,31 +74,50 @@ $('list').onclick=e=>{const b=e.target.closest('[data-code]');if(b){$('code').va
 $('create').onclick=()=>enter(true);$('join').onclick=()=>enter(false);
 $('code').value=new URLSearchParams(location.search).get('salle')||'';
 $('talk').onsubmit=e=>{e.preventDefault();send({type:'chat',text:$('msg').value});$('msg').value=''};
-// Policier évolutif : uniforme, casquette, galons, étoiles et lauriers selon le grade n (0 à 11).
+// Portraits semi-réalistes : volumes en dégradés, regard, matières.
+let uid=0;
+const tint=(h,k)=>{if(h.length===4)h='#'+[...h.slice(1)].map(c=>c+c).join('');const n=parseInt(h.slice(1,7),16);return '#'+[16,8,0].map(s=>{const v=n>>s&255;return Math.round(k>0?v+(255-v)*k:v*(1+k)).toString(16).padStart(2,'0')}).join('')};
+const lg=(id,c,a=.25,b=-.4,d='x2=".8" y2="1"')=>`<linearGradient id="${id}" ${d}><stop offset="0" stop-color="${tint(c,a)}"/><stop offset=".5" stop-color="${c}"/><stop offset="1" stop-color="${tint(c,b)}"/></linearGradient>`;
+const P=(d,f,x='')=>`<path d="${d}" fill="${f}" ${x}/>`,S=(d,c,w,x='')=>P(d,'none',`stroke="${c}" stroke-width="${w}" stroke-linecap="round" ${x}`),E=(x,y,a,b,f,z='')=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}" ${z}/>`;
+function bust(o){
+ const u='p'+(++uid),g=k=>`url(#${u}${k})`,{skin,hair,style,eye,cloth,bg}=o,dark=tint(skin,-.35);
+ const defs=`<defs>${lg(u+'s',skin,.18,-.22)}${lg(u+'h',hair,.28,-.45)}${lg(u+'c',cloth,.2,-.55)}<radialGradient id="${u}b" cx=".35" cy=".25" r=".9"><stop offset="0" stop-color="${tint(bg,.3)}"/><stop offset="1" stop-color="${tint(bg,-.7)}"/></radialGradient></defs>`;
+ const back=style===1?P('M100 26C52 26 50 72 54 112S40 172 52 182Q76 190 86 150H114Q124 190 148 182C160 172 146 150 146 112S148 26 100 26Z',g('h')):'';
+ let s=defs+`<rect width="200" height="220" fill="${g('b')}"/>`+back;
+ s+=P('M14 220Q20 172 66 160L84 150H116L134 160Q180 172 186 220Z',g('c'))+S('M40 220Q44 190 58 178M160 220Q156 190 142 178','#0005',3);
+ s+=P('M82 122H118V160Q100 180 82 160Z',g('s'))+P('M82 130Q100 158 118 130V142Q100 164 82 142Z','#0004');
+ s+=P('M72 158L100 182 128 158 120 152 100 172 80 152Z','#e9edf2')+P('M95 175h10l4 12-4 33h-10l-4-33Z','#141a28')+P('M66 160L100 192 84 200 58 168ZM134 160L100 192 116 200 142 168Z',tint(cloth,.08));
+ s+=E(61,98,8,13,g('s'))+E(139,98,8,13,g('s'))+S('M60 93q5 5 1 12M140 93q-5 5-1 12',dark,1.5);
+ s+=P('M62 84C62 30 138 30 138 84L136 106Q132 128 116 141Q100 153 84 141Q68 128 64 106Z',g('s'));
+ s+=P('M138 84L136 106Q132 128 116 141Q108 147 100 148Q128 128 128 88Z','#0002')+E(84,112,10,6,'#c4474722')+E(116,112,10,6,'#c4474722')+E(92,66,18,9,'#ffffff1f');
+ for(const [x,d] of [[83,1],[117,-1]]){s+=E(x,94,12,8,'#00000012')+P(`M${x-10} 95Q${x} 87 ${x+10} 95Q${x} 101 ${x-10} 95Z`,'#f4f1ec')+E(x,94.5,4.6,4.6,eye)+E(x,94.5,2.1,2.1,'#0b0b10')+E(x-1.6,92.8,1.3,1.3,'#fff')+S(`M${x-11} 95Q${x} 85 ${x+11} 95`,'#2a1a14',2.2)+S(`M${x-8} 99Q${x} 103 ${x+8} 99`,dark,1,'opacity=".5"');
+  s+=P(o.frown?`M${x-13*d} 79Q${x} 78 ${x+12*d} 87L${x+12*d} 90Q${x} 84 ${x-13*d} 83Z`:`M${x-13*d} 85Q${x-2*d} 76 ${x+12*d} 82L${x+11*d} 85Q${x} 82 ${x-13*d} 87Z`,tint(hair,-.15));}
+ s+=S('M102 92Q104 106 107 114',dark,2,'opacity=".45"')+S('M91 116q4 5 9 2q5 3 9-2',dark,2)+E(97,111,3,6,'#ffffff30');
+ s+=P(o.frown?'M87 130Q94 125 100 127Q106 125 113 130Q100 129 87 130Z':'M86 127Q94 123 100 126Q106 123 114 127Q100 131 86 127Z',tint(skin,-.38))+P(o.frown?'M87 130Q100 135 113 130Q100 139 87 130Z':'M86 127Q100 133 114 127Q100 143 86 127Z',tint(skin,-.2))+S('M95 134h9','#ffffff45',2);
+ if(o.beard===3)s+=P('M64 104Q66 150 100 156T136 104Q132 124 116 122Q108 118 100 121Q92 118 84 122Q68 124 64 104Z',g('h'),'opacity=".92"')+P('M86 127Q100 133 114 127Q100 141 86 127Z',tint(skin,-.25));
+ if(o.beard===2)s+=P('M88 140Q100 146 112 140Q108 156 100 156T88 140Z',g('h'));
+ if(o.beard)s+=P('M80 128Q90 117 100 121Q110 117 120 128Q108 122 100 125Q92 122 80 128Z',g('h'));
+ const H=['M60 88C52 28 88 20 108 24C142 26 148 58 140 88Q136 62 124 54Q96 68 70 58Q62 68 60 88Z','M60 106C50 30 90 22 106 26C146 30 148 70 140 106Q138 66 118 48Q98 70 66 76Q60 88 60 106Z','M60 90C48 40 76 14 112 22C144 24 150 54 140 90Q138 60 128 50Q90 52 76 46Q62 62 60 90Z','M62 82C58 36 86 30 100 30S142 36 138 82Q132 52 118 48Q100 42 82 48Q68 52 62 82Z','M58 96C40 80 48 56 62 52C58 30 80 20 94 28C104 14 132 20 134 38C154 38 158 70 140 96Q140 66 126 58Q100 66 76 56Q60 68 58 96Z'];
+ if(style<5)s+=P(H[style],g('h'))+S('M74 44Q92 32 118 36M68 58Q80 42 96 40M120 40Q134 48 136 64',tint(hair,.4),1.6,'opacity=".55"');
+ else s+=E(88,50,20,10,'#ffffff2a');
+ if(o.glasses){const f=o.glasses===2?'#0d1118ee':'#bfe0ff22',c=o.glasses===3?'#d9b45b':'#1c1c22';s+=[68,104].map(x=>`<rect x="${x}" y="84" width="28" height="21" rx="9" fill="${f}" stroke="${c}" stroke-width="2.5"/>`+S(`M${x+5} 100L${x+14} 88`,'#ffffff66',2)).join('')+S('M96 92q4-4 8 0M68 91L61 89M132 91l7-2',c,2.5);}
+ if(o.ear)s+=[61,139].map(x=>E(x,114,3.5,3.5,'#f2c230')).join('');
+ if(o.scar)s+=S('M122 104l8 18M123 114l7-3','#9c4a48',1.8);
+ return s+`<rect width="200" height="220" fill="none" stroke="#fff2" stroke-width="3"/>`;
+}
+function cap(u,cloth,metal){return `<defs>${lg(u+'k',cloth,.35,-.55)}${lg(u+'m',metal,.6,-.45)}</defs>`+P('M56 62Q40 22 100 14T144 62Z',`url(#${u}k)`)+P('M57 54H143V72Q100 60 57 72Z','#11141d')+P('M58 60Q100 49 142 60V66Q100 55 58 66Z',`url(#${u}m)`)+P('M58 72Q100 52 142 72Q136 86 100 78T58 72Z','#080a10')+S('M68 73Q100 62 130 72','#ffffff55',2.5)+P('M100 22l14 7-3 16-11 9-11-9-3-16Z',`url(#${u}m)`,'stroke="#0005"')+S('M74 28Q88 20 100 19','#ffffff40',3)}
 function cop(n,look){
- const [sk=0,hr=0,gl=0,st=0,ey=0,bd=0,bk=0]=look||[],skin=['#f3c9a2','#e8b48a','#dca47a','#b0764e','#8d5a3b','#5e3a26'][sk],hair=['#2a1c14','#7a3e1d','#d9a53e','#b9bcc4','#b3362b','#111114'][hr];
- const u=['#6fa8dc','#5b93cc','#3f7ab8','#33699f','#2b5785','#24476e','#1e3a5c','#19304d','#14263d','#101d30','#0b1422','#08080c'][n];
- const m=n<4?'#c98a52':n<8?'#d5dde6':'#f2c230';
- const P=(d,f,x='')=>`<path d="${d}" fill="${f}" ${x}/>`,C=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
- const star=(x,y)=>P(`M${x} ${y-4}l1.2 2.7 3 .3-2.2 2 .6 3-2.6-1.6-2.6 1.6.6-3-2.2-2 3-.3z`,m);
- let s=C(50,50,50,n<6?'#22304a':n<9?'#3a2f55':'#5a1f2a');
- if(n>8)for(let a=0;a<12;a++)s+=P('M50 50L46 2H54Z','#f2c23022',`transform="rotate(${a*30} 50 50)"`);
- s+=P('M10 92Q14 66 37 64L50 72 63 64Q86 66 90 92Q50 108 10 92Z',u)+P('M41 63L50 76 59 63Z','#eef3f8')+P('M48 70h4l3 16-5 6-5-6z','#111a2a');
- s+=P('M43 52h14v13l-7 6-7-6z','#d9a77f')+C(32,44,4,'#e8ba93')+C(68,44,4,'#e8ba93')+P('M32 34H68V46Q66 63 50 65Q34 63 32 46Z',skin);
- if(bk)s=C(50,50,50,['#1f5a50','#6a2030','#4a3a82','#8a6a1f','#20659a'][bk-1]);
- s+=P(['M32 33q-3 13 3 17l2-15zM68 33q3 13-3 17l-2-15z','M32 30Q22 56 30 70L37 66 35 34zM68 30Q78 56 70 70L63 66 65 34z','M32 33l3 14 2-13zM68 33q16 8 9 30q-3-14-11-18z','M33 34a6 6 0 10-4 10a6 6 0 005 9l2-18zM67 34a6 6 0 114 10a6 6 0 01-5 9l-2-18z','M0 0'][st],hair)+C(38,52,3,'#e0606055')+C(62,52,3,'#e0606055')+P('M50 35H68V46Q66 63 50 65Z','#0000001a');
- if(gl)s+=P('M36 40h12v9H36zM52 40h12v9H52zM48 43h4',gl===2?'#111c':'none',`stroke="${gl===3?'#f2c230':'#222'}" stroke-width="1.5"`);
- if(bd)s+=P(['M42 53q8-6 16 0q-8-1-16 0z','M44 59q6 9 12 0q-6 3-12 0z','M33 48Q34 68 50 67T67 48Q60 62 50 58T33 48ZM42 52q8-5 16 0q-8-2-16 0z'][bd-1],hair);
- const eye=['#1b1b22','#2f6fb8','#2f8a55','#7a4a1f'][ey%4];
- s+=C(42,44,2.4,eye)+C(43,43,.8,'#fff')+C(59,43,.8,'#fff')+C(58,44,2.4,eye)+P('M43 54q7 5 14 0','none','stroke="#8a4b3a" stroke-width="2" stroke-linecap="round"')+P('M37 39l9-1M54 38l9 1','none','stroke="#3a281e" stroke-width="2"');
- s+=P('M28 27Q30 8 50 7T72 27Z',u)+P('M29 25H71V33H29Z',n<6?'#111a2a':m)+P('M30 33Q50 27 70 33Q50 42 30 33Z','#0a0d14')+P('M50 12l7 4-2 8-5 4-5-4-2-8z',m);
- s+=P('M64 74l9 2-2 9-5 4-4-5z',m);
- for(let k=0;k<Math.min(4,n-1)&&n<6;k++)s+=P(`M20 ${82-k*5}l8 4 8-4`,'none',`stroke="${m}" stroke-width="3"`);
- if(n>=6)for(let k=0,q=n<9?n-5:n-8;k<q;k++)s+=star(20+k*7,76-k*2)+star(80-k*7,76-k*2);
- if(n>=9)s+=P('M33 30Q22 22 27 12M67 30Q78 22 73 12','none','stroke="#f2c230" stroke-width="3" stroke-dasharray="3 2"');
- if(n===11)s+=P('M36 9l-2-9 9 5 7-6 7 6 9-5-2 9z','#ffd84d');
- s+=P('M14 88Q18 70 36 66','none','stroke="#ffffff33" stroke-width="2"')+`<circle cx="50" cy="50" r="48" fill="none" stroke="${m}" stroke-width="3"/>`;
- return `<svg class="cop" viewBox="0 0 100 100" role="img" aria-label="Policier, niveau ${n+1}">${s}</svg>`;
+ const [sk=0,hr=0,gl=0,st=0,ey=0,bd=0,bk=0]=look||[],u='c'+(++uid),metal=n<4?'#b9783f':n<8?'#b8c4d2':'#dfae2c';
+ const cloth=['#5b8fc4','#4a7fb4','#3a6aa0','#31598a','#294b75','#233f63','#1e3554','#192c47','#15243b','#111d30','#0d1625','#15151c'][n];
+ let s=bust({skin:['#f0c4a0','#e4ad85','#cf976c','#aa754f','#83533a','#573526'][sk],hair:['#3a2719','#7c3f1e','#c8973f','#a9adb5','#9c2f25','#17161a'][hr],style:[0,1,2,4,5][st],eye:['#3a2a20','#3576b5','#3c8a58','#83551f'][ey],beard:bd,glasses:gl,cloth,bg:[n<9?'#2c3f63':'#6a2433','#1f5a50','#6a2030','#4a3a82','#8a6a1f','#20659a'][bk]});
+ s+=`<defs>${lg(u+'m',metal,.65,-.45)}</defs>`;const m=`url(#${u}m)`,star=(x,y)=>P(`M${x} ${y-7}l2 4.8 5 .4-3.8 3.4 1.2 5-4.4-2.7-4.4 2.7 1.2-5-3.8-3.4 5-.4Z`,m,'stroke="#0006" stroke-width=".7"');
+ s+=P('M132 184l17 4-3 17-10 9-8-11Z',m,'stroke="#0006"')+E(138,197,4,4,'#fff6')+E(100,196,2.5,2.5,m)+E(100,210,2.5,2.5,m);
+ for(let k=0;k<Math.min(4,n-1)&&n<6;k++)s+=S(`M44 ${204-k*9}l15 8 15-8`,m,5);
+ if(n>=6){s+=P('M34 172l34-12 5 9-34 13ZM166 172l-34-12-5 9 34 13Z','#0a0d16');for(let k=0,q=n<9?n-5:n-8;k<q;k++)s+=star(43+k*10,175-k*3.6)+star(157-k*10,175-k*3.6);}
+ s+=cap(u,cloth,metal);
+ if(n>=9)s+=S('M70 50Q52 34 62 16M130 50Q148 34 138 16',m,5,'stroke-dasharray="5 4"');
+ if(n===11)s+=P('M78 16L74 0 90 9 100-2 110 9 126 0 122 16Z',m,'stroke="#0006"');
+ return `<svg class="cop" viewBox="0 0 200 220" role="img" aria-label="Policier, niveau ${n+1}">${s}<rect x="3" y="3" width="194" height="214" rx="20" fill="none" stroke="${metal}" stroke-width="5"/></svg>`;
 }
 const AV=Array.from({length:12},(_,i)=>cop(i)),GR=[['Recrue',0],['Stagiaire',500],['Agent',1200],['Brigadier',2200],['Enquêteur',3500],['Inspecteur',5000],['Lieutenant',7000],['Capitaine',10000],['Commandant',14000],['Commissaire',19000],['Maître détective',26000],['Légende',35000]];
 let account;try{account=localStorage.acc||(localStorage.acc=crypto.randomUUID())}catch{account=crypto.randomUUID()}
@@ -148,8 +168,10 @@ Object.assign(LOOK,{yann:LOOK.paul,lise:LOOK.claire,marc:LOOK.hugo,clara:LOOK.sa
 const HAIR=['M19 36Q16 14 36 15T53 36L47 24H25Z','M18 58Q9 10 36 12T54 58L48 30Q36 18 24 30Z','M20 28Q24 8 38 14L52 12 50 30 44 22Z','M22 24Q36 14 50 24L48 20Q36 12 24 20Z','M19 40Q8 30 17 22Q14 8 30 12Q40 2 48 14Q64 14 55 30Q62 40 53 42L48 24H24Z'];
 const F='claire,#5b2d4a,#f1c7a5,#7a2e1d,1,e;emile,#1f4b6e,#c98e66,#222,0,cm;sarah,#2e5a48,#e8b893,#c9922e,4,f;helene,#6a2530,#f3d0b5,#bbb,1,le;nadia,#4a3b70,#a9714b,#151015,4,e;hugo,#6b4a1f,#eec39a,#5a3418,2,b;paul,#33404f,#d9a57c,#333,3,cmf;yann,#1d4550,#d9a57c,#8a4a20,2,bs;lise,#4d3550,#f1c7a5,#3a2418,1,f;marc,#3d3d2a,#e3b08a,#999,3,bl;clara,#27506a,#f3d0b5,#d9a53e,0,l;hugom,#54302a,#b57b52,#111,4,mf;directeur,#2d2d44,#eec39a,#777,3,lm;noemie,#203a63,#e8b893,#4a2310,1,c;karim,#4a3320,#b57b52,#14100c,0,b;sofia,#5c2440,#f1c7a5,#111,1,el;bruno,#394a3a,#e3b08a,#6b3a1a,2,mf;lucas,#243b55,#f3d0b5,#caa24a,0,;elise,#5a3f66,#d9a57c,#8a2c2c,4,el;ines,#6e1f45,#c98e66,#1a0d10,1,ef;theo,#2f4b4b,#f1c7a5,#a0522d,4,l;paola,#54452a,#a9714b,#2a1810,2,s;adele,#5a2e50,#f3d0b5,#2a1208,1,el;basile,#2e4a3a,#d9a57c,#222,3,mb;come,#4a3a22,#f1c7a5,#c9922e,4,f;diane,#31406b,#e8b893,#111,0,e;farid,#43506a,#b57b52,#14100c,2,b;gina,#6b2b35,#c98e66,#3a1c10,4,le;igor,#3c4a32,#f3d0b5,#888,3,ms;jade,#245a5e,#a9714b,#0f0a0c,1,f';
 Object.assign(LOOK,Object.fromEntries(F.split(';').map(x=>{const [id,...v]=x.split(',');return [id,v]})));
-const face=id=>{const [bg,skin,hc,st,x]=LOOK[id],q=(d,f,w)=>`<path d="${d}" ${w?`fill="none" stroke="${f}" stroke-width="${w}"`:`fill="${f}"`}/>`,has=c=>x.includes(c);
- return `<svg viewBox="0 0 72 90" style="background:${bg}" aria-hidden="true">${q('M8 90Q10 62 36 60T64 90Z','#0d121c')}${q('M30 50h12v14l-6 4-6-4z',skin)}<ellipse cx="36" cy="37" rx="16" ry="19" fill="${skin}"/>${q(HAIR[st],hc)}${q('M27 36h4M41 36h4','#181820',3)}${q(has('f')?'M25 29l8 3M47 29l-8 3':'M25 31l8-1M39 30l8 1','#3a281e',1.5)}${q('M36 37l-2 7h4','#0005',1)}${has('b')?q('M21 42Q24 62 36 61T51 42Q44 52 36 49T21 42Z',hc):''}${q(has('f')?'M31 51q5-3 10 0':'M31 49q5 4 10 0','#8a3b3b',2)}${has('m')?q('M28 48q8-6 16 0q-8-2-16 0z',hc):''}${has('l')?q('M23 33h11v8H23zM38 33h11v8H38zM34 36h4','#111',1.5):''}${has('e')?q('M20 44v5M52 44v5','#f2c230',3):''}${has('s')?q('M45 40l5 10M45 46l4-2','#8a3b3b',1):''}${has('c')?q('M19 26Q20 9 36 9T53 26Z','#111a2a')+q('M17 27h38','#d9b45b',3):''}</svg>`};
+const face=id=>{const [bg,skin,hc,st,x]=LOOK[id],has=c=>x.includes(c),u='f'+(++uid);
+ let s=bust({skin,hair:hc,style:[0,1,2,3,4][st],eye:['#3a2a20','#3576b5','#3c8a58'][id.length%3],cloth:bg,bg:tint(bg,.1),beard:has('b')?3:has('m')?1:0,glasses:has('l')?1:0,ear:has('e'),scar:has('s'),frown:has('f')});
+ if(has('c'))s+=cap(u,'#1c2c4a','#d9b45b');
+ return `<svg viewBox="0 0 200 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${s}</svg>`};
 // Décors dessinés (160 × 90) : r = rectangle, o = disque, p = tracé.
 const r=(x,y,w,h,f)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"/>`,o=(x,y,n,f)=>`<circle cx="${x}" cy="${y}" r="${n}" fill="${f}"/>`,p=(d,f)=>`<path d="${d}" fill="${f}"/>`;
 const ART={
@@ -205,10 +227,17 @@ Object.assign(ART,{
 [['BIBLIOTHÈQUE','GALERIE'],['SALON DE MUSIQUE','LOGE'],['JARDIN','COUR'],['SALLE À MANGER','SALLE'],['SALLE DES COFFRES','FOURGON'],['BUREAUX','RÉGIE'],['SURVEILLANCE','POSTE DE GARDE'],['HALL','COULOIR']].forEach(([a,b])=>ART[a]=ART[b]);
 ART['Les quatre invités']=['#1c2238',r(30,26,100,50,'#3a2b3f')+p('M24 28L80 4l56 24z','#5a3a4a')+[40,66,96].map(x=>r(x,40,16,18,'#ffd97a')).join('')+[10,30,52,74,96,118,140].map(x=>p(`M${x} 0l-6 16`,'none')+r(x,8,1,10,'#9fc4ff88')).join('')];
 ART['La nuit du coffre']=['#14202a',o(80,45,36,'#7d8a96')+o(80,45,28,'#56626e')+o(80,45,8,'#d9b45b')+[0,45,90,135].map(a=>`<path d="M80 21v48" stroke="#d9b45b" stroke-width="4" transform="rotate(${a} 80 45)"/>`).join('')];
-const art=n=>`<svg class="art" viewBox="0 0 160 90" role="img" aria-label="${n}"><defs><radialGradient id="lum" cx=".5" cy=".3" r=".8"><stop offset="0" stop-color="#ffe9b0" stop-opacity=".22"/><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".7"/></radialGradient></defs>${r(0,0,160,90,ART[n][0])}<linearGradient id="mur" x2="0" y2="1"><stop offset="0" stop-color="#8fb4ff" stop-opacity=".2"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient>${r(0,0,160,76,'url(#mur)')}${r(0,76,160,14,'#0008')}<path d="M0 76H160M20 90L48 76M62 90L72 76M98 90L88 76M140 90L112 76" stroke="#ffffff1c" fill="none"/><ellipse cx="80" cy="78" rx="66" ry="7" fill="#0005"/><g style="filter:drop-shadow(2px 3px 2px #0009)">${ART[n][1]}</g><rect width="160" height="90" fill="url(#lum)"/><rect x="2" y="2" width="156" height="86" rx="4" fill="none" stroke="#d9b45b88"/></svg>`;
+// Décors : volumes, halos des lumières, reflets au sol et ambiance.
+const art=n=>{const u='a'+(++uid),[bg,body]=ART[n],cols=[];
+ const shaded=body.replace(/fill="(#(?:[0-9a-f]{6}|[0-9a-f]{3}))"/gi,(_,c)=>{let i=cols.indexOf(c);if(i<0)i=cols.push(c)-1;return `fill="url(#${u}${i})"`});
+ const lights=(body.match(/<(?:rect|circle|path)[^>]*fill="#(?:f2c230|ffe38a|f4e7b0|ffd97a)"[^>]*\/>/g)||[]).join('');
+ return `<svg class="art" viewBox="0 0 160 90" role="img" aria-label="${n}"><defs>${cols.map((c,i)=>lg(u+i,c,.28,-.5)).join('')}${lg(u+'w',bg,.22,-.6,'x2="0" y2="1"')}${lg(u+'f',bg,-.25,-.8,'x2="0" y2="1"')}<radialGradient id="${u}v" cx=".45" cy=".35" r=".75"><stop offset="0" stop-color="#ffd9a0" stop-opacity=".16"/><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".75"/></radialGradient><filter id="${u}g" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="5"/></filter></defs>
+ <rect width="160" height="90" fill="url(#${u}w)"/><rect y="76" width="160" height="14" fill="url(#${u}f)"/><path d="M0 76H160M18 90L48 76M62 90L72 76M98 90L88 76M142 90L112 76" stroke="#ffffff14" stroke-width=".6" fill="none"/>
+ <g transform="translate(0 106.4) scale(1 -.4)" opacity=".2">${shaded}</g><ellipse cx="80" cy="77" rx="70" ry="3" fill="#0007"/><g style="filter:drop-shadow(2px 2px 2px #000a)">${shaded}</g><g filter="url(#${u}g)" opacity=".85">${lights}</g>
+ <path d="M24 0L70 0 40 90 0 90Z" fill="#cfe0ff" opacity=".05"/><rect width="160" height="90" fill="url(#${u}v)"/></svg>`};
 const roomOf=i=>state.rooms[state.where[i]];
 function scene(s){
- const room=(x,y,w,ht,t)=>`<rect x="${x}" y="${y}" width="${w}" height="${ht}" fill="#16233a" stroke="#6f8fc0"/><svg x="${x+1}" y="${y+1}" width="${w-2}" height="${ht-2}" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice" opacity=".55">${r(0,0,160,90,ART[t][0])}${ART[t][1]}</svg><text x="${x+8}" y="${y+17}" fill="#fff" font-size="9" font-weight="700">${t}</text>`;
+ const room=(x,y,w,ht,t)=>`<rect x="${x}" y="${y}" width="${w}" height="${ht}" fill="#16233a" stroke="#6f8fc0"/>${art(t).replace('class="art"',`x="${x+1}" y="${y+1}" width="${w-2}" height="${ht-2}" preserveAspectRatio="xMidYMid slice" opacity=".7"`)}<text x="${x+8}" y="${y+17}" fill="#fff" font-size="9" font-weight="700">${t}</text>`;
  const BOX=[[8,8,200],[212,8,100],[8,140,104],[112,140,100],[212,140,100]],used=[0,0,0,0,0];
  const pins=s.where.map((room,i)=>{const [bx,by,bw]=BOX[room],cols=Math.floor(bw/44),k=used[room]++,x=bx+bw/cols*(k%cols+.5),y=by+46+Math.floor(k/cols)*38;
   const c=s.clues.find(c=>c.i===i),ok=c?.text;return `<g class="pin${c&&!ok?' todo':''}" data-a="pin" data-v="${i}"><circle cx="${x}" cy="${y}" r="16" fill="${ok?'#3fbf6f':c?'#f2c230':'#39455c'}" stroke="${open===i?'#fff':'none'}" stroke-width="3"/><text x="${x}" y="${y+5}" text-anchor="middle" font-weight="700" fill="${c?'#111':'#aab'}">${ok?'✓ '+num(i):c?num(i):'?'}</text></g>`}).join('');

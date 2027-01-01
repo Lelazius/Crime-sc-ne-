@@ -1,0 +1,27 @@
+// Enquêtes façon Cluedo : il faut trouver le coupable, l’arme et le lieu.
+const X=(name,role,alibi,need,confront)=>({name,role,alibi,need,confront});
+export const CLUEDO=[
+{title:'Meurtre au manoir Belmont',level:'Normal',minutes:12,culprit:'lenoir',proofs:[1,2,3,4,5],need:3,
+weapons:['Chandelier','Poignard','Corde'],crime:['Chandelier','BIBLIOTHÈQUE'],
+rooms:['BIBLIOTHÈQUE','SALON DE MUSIQUE','SALLE À MANGER','JARDIN','HALL'],w:[0,0,3,1,2,4,4],death:['22:00','Lord Belmont meurt à 22 h'],
+intro:'Dîner au manoir Belmont. À 22 h, les lumières vacillent. Quand elles reviennent, le maître des lieux ne répond plus.',
+s:'Lord Belmont avait promis des révélations au dessert. Trois armes ont disparu de leur place : un chandelier, un poignard et une corde. Une seule a servi.',
+f:[['Quelle arme ?',[0]],['Dans quelle pièce ?',[1]],['Qui n’avait personne pour le voir ?',[2,3,4]]],
+clues:[['Rapport du médecin','Un choc lourd à la tête. Aucune coupure, aucune marque au cou.','22:30'],['Cire fraîche','Des gouttes de cire chaude tachent le tapis de la bibliothèque.','22:15'],['Le jardinier','Il bavarde avec le Colonel au jardin sans interruption jusqu’à 22 h 15.','21:45'],['Le piano','Les invités voient Rose jouer sans s’arrêter jusqu’à 22 h 10.','21:50'],['La cuisinière','Victoire reste avec elle dans la salle à manger jusqu’à 22 h 20.','21:40'],['Manchette tachée','La manchette du Professeur porte de la cire.','22:25'],['Lettre froissée','Victoire réclamait de l’argent à Lord Belmont.']],
+suspects:{armand:X('Colonel Armand','Vieil ami de la famille.','Je prenais l’air.',2,'Au jardin, oui. Demandez au jardinier.'),rose:X('Madame Rose','Pianiste.','Je jouais pour les invités.',3,'Ils m’ont tous vue.'),victoire:X('Victoire Belmont','Nièce héritière.','Je n’ai pas quitté la table.',6,'J’avais besoin d’argent, pas de sa mort.'),lenoir:X('Professeur Lenoir','Biographe du lord.','J’attendais seul dans le hall.',5,'Cette cire ? Une bougie du hall, sans doute.')}},
+{title:'Croisière à minuit',level:'Difficile',minutes:14,culprit:'octave',proofs:[1,2,3,4,5],need:3,
+weapons:['Corde','Clé à molette','Poison'],crime:['Corde','PONT'],
+rooms:['PONT','PASSERELLE','RESTAURANT','CABINE','MACHINES'],w:[3,0,2,3,1,4,3],death:['23:30','L’armateur meurt vers 23 h 30'],
+intro:'En pleine mer, l’armateur du Céleste est retrouvé sans vie dans sa cabine. Mais est-il vraiment mort là ?',
+s:'La houle s’est levée à 23 h. Le corps a été déplacé. Personne n’a pu quitter le navire : le meurtrier dîne peut-être encore à votre table.',
+f:[['Comment est-il mort ?',[0]],['Où, avant d’être déplacé ?',[1]],['Qui reste sans témoin ?',[2,3,4]]],
+clues:[['Autopsie','Une marque nette au cou. Aucun coup, aucune trace de poison.','00:30'],['Vêtements trempés','Sa veste est imbibée d’eau salée : seul le pont recevait les embruns.','23:30'],['Le concert','Lila chante sur scène, au restaurant, sans pause jusqu’à minuit.','23:00'],['Le steward','Il veille le Baron, malade dans sa cabine, jusqu’à 0 h 30.','22:50'],['Journal radio','La docteure dialogue en direct avec la côte jusqu’à 23 h 50.','23:10'],['Gants du second','Des fibres de chanvre couvrent les gants d’Octave.','23:55'],['Reconnaissance de dette','Le Baron devait une fortune à l’armateur.']],
+suspects:{octave:X('Octave Marin','Second du navire.','Je surveillais les machines, seul.',5,'Je manipule des cordages tous les jours.'),lila:X('Lila Fontaine','Chanteuse.','J’étais sur scène.',2,'Toute la salle peut le dire.'),baron:X('Baron Kessler','Passager endetté.','J’étais souffrant.',6,'Je lui devais de l’argent, c’est exact.'),nina:X('Docteure Nina','Médecin de bord.','J’étais à la radio.',4,'La conversation est enregistrée.')}},
+{title:'Le chalet sous la neige',level:'Expert',minutes:15,culprit:'solal',proofs:[2,3,4,5],need:3,
+weapons:['Piolet','Tisonnier','Somnifère'],crime:['Piolet','CAVE'],
+rooms:['SALON','CUISINE','CAVE','TERRASSE','GARAGE'],w:[0,3,1,1,0,2,0],death:['23:00','La victime meurt à 23 h'],
+intro:'Une tempête isole le chalet. À l’aube, le propriétaire est retrouvé près de la cheminée. Quatre invités, aucune trace dehors.',
+s:'La neige tombe depuis 21 h et personne n’est venu de l’extérieur. Le corps semble avoir été traîné jusqu’au salon pour égarer les soupçons.',
+f:[['Avec quelle arme ?',[0]],['Où a-t-il été frappé ?',[1,2]],['Qui pouvait le faire ?',[2,3,4]]],
+clues:[['La blessure','Plaie étroite et pointue. Le tisonnier marque large, et le sang ne contient aucun somnifère.','07:00'],['Semelles noires','De la poussière de charbon colle à ses chaussures. Le charbon est stocké à la cave, et la neige dehors est intacte.','23:00'],['La clé de la cave','Seuls Maud, Viggo et Solal en ont une.','20:00'],['Appel vidéo','Viggo reste à l’image, dans la cuisine, jusqu’à 23 h 20.','22:40'],['Le plâtre','Maud a le bras droit plâtré : impossible de traîner un corps.','18:00'],['Évier de la cave','Un piolet vient d’y être lavé ; le nom de Solal est gravé sur le manche.','23:15'],['Testament','Odette hérite du chalet.']],
+suspects:{maud:X('Maud Lefort','Amie blessée.','Je dormais.',4,'Avec ce plâtre, je peine à m’habiller.'),viggo:X('Viggo Strand','Associé.','J’appelais ma famille.',3,'L’appel est horodaté.'),solal:X('Solal Perrin','Moniteur de ski.','Je suis monté me coucher à 22 h.',5,'N’importe qui a pu prendre mon piolet.'),odette:X('Odette Vial','Sœur de la victime.','Je lisais au salon.',6,'J’hérite, mais je n’ai pas la clé de la cave.')}}];

@@ -41,7 +41,7 @@ export function score(vote,k,errors=0){
  if(!vote)return 0;
  const step=k.need===2?250:200,good=vote.proofs.filter(i=>k.proofs.includes(i)).length;
  const base=(vote.suspect===k.culprit?1000-k.need*step:-200)+good*step;
- return Math.max(0,base-(vote.proofs.length-good)*150-errors*50);
+ return Math.max(0,base-(vote.proofs.length-good)*150-errors*50-(k.weapons?(vote.weapon!==k.crime[0]?150:0)+(vote.room!==k.crime[1]?150:0):0));
 }
 // En coopération, l’équipe accuse à la majorité ; une égalité ne désigne personne.
 export function results(s){
@@ -76,3 +76,6 @@ suspects:{farid:X('Farid Benali','Caissier principal.','Je dormais chez moi.',1,
 
 import {R} from './recits.js';
 CASES.forEach(k=>Object.assign(k,R[k.title]));
+
+import {CLUEDO} from './cluedo.js';
+CASES.push(...CLUEDO);

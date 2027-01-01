@@ -129,7 +129,8 @@ export class Room{
   }else if(m.type==='vote'&&!s.votes[p.id]){
    const pr=[...new Set(m.proofs)].filter(i=>p.solved?.includes(i)||s.shared.includes(i));
    if(!Object.hasOwn(k.suspects,m.suspect)||pr.length!==k.need)return fail('Choisis un suspect et le bon nombre de preuves.');
-   s.votes[p.id]={suspect:m.suspect,proofs:pr};
+   if(k.weapons&&(!k.weapons.includes(m.weapon)||!k.rooms.includes(m.room)))return fail('Choisis aussi l’arme et le lieu.');
+   s.votes[p.id]={suspect:m.suspect,proofs:pr,weapon:m.weapon,room:m.room};
    if(Object.keys(s.votes).length===s.players.length)s.phase='end';
   }else return;
   await this.save(s);
@@ -148,8 +149,8 @@ export class Room{
     players:s.players.map(x=>({name:x.name,avatar:x.avatar,xp:x.xp||0,look:x.look,voted:!!s.votes[x.id]})),voted:!!s.votes[p.id],chat:s.chat};
    if(s.mode==='traitor'&&s.phase!=='lobby'){ws.send(JSON.stringify({...base,...view(s,p)}));continue;}
    ws.send(JSON.stringify({...base,
-    phase:s.phase,c:s.c||0,cases:CASES.map((x,i)=>({i,title:x.title,level:x.level,done:p.done?.[x.title]})),title:k.title,intro:k.intro,death:k.death,where:k.w,story:k.s,thread:k.f,rooms:k.rooms,need:k.need,total:k.clues.length,
-    solution:s.phase==='end'?{text:k.solution,id:k.culprit,name:k.suspects[k.culprit].name}:null,mode:s.mode,host:s.players[0].id===p.id,left:s.end?Math.max(0,s.end-Date.now()):0,
+    phase:s.phase,c:s.c||0,cases:CASES.map((x,i)=>({i,title:x.title,level:x.level,done:p.done?.[x.title]})),title:k.title,intro:k.intro,death:k.death,weapons:k.weapons||null,where:k.w,story:k.s,thread:k.f,rooms:k.rooms,need:k.need,total:k.clues.length,
+    solution:s.phase==='end'?{text:k.solution||`Arme : ${k.crime[0]}. Lieu : ${k.crime[1]}. Les alibis vérifiés écartent les autres suspects.`,id:k.culprit,name:k.suspects[k.culprit].name}:null,mode:s.mode,host:s.players[0].id===p.id,left:s.end?Math.max(0,s.end-Date.now()):0,
     clues:[...new Set([...p.clues,...s.shared])].map(clue),voted:!!s.votes[p.id],chat:s.chat,
     suspects:Object.entries(k.suspects).map(([id,x])=>({id,name:x.name,role:x.role,
      alibi:s.asked.includes(id)?x.alibi:null,confront:s.asked.includes(id+':c')?x.confront:null,canConfront:s.shared.includes(x.need)})),

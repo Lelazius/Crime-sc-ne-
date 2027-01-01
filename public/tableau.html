@@ -8,8 +8,8 @@ table{width:100%;border-collapse:collapse;table-layout:fixed}th{font-size:12px;p
 #top{position:sticky;top:0;background:#0b0f18;text-align:center;font-weight:700;color:#f2c230;padding:calc(env(safe-area-inset-top) + 6px) 0 6px;z-index:2}#err{color:#ff8d96;text-align:center}[hidden]{display:none!important}
 </style></head><body><main><h1>LE TABLEAU</h1><p id="err" role="alert"></p>
 <section id="home"><p>Prototype, 1 à 4 joueurs. « Le silence du 402 » : 3 manches de 4 minutes, un seul tableau pour l’équipe.</p>
-<input id="name" maxlength="16" placeholder="Ton pseudo"><button class="go" id="create">Créer une salle</button><input id="code" maxlength="5" placeholder="Code de la salle"><button id="join">Rejoindre</button><p><a href="/" style="color:#9fc4ff">Retour au jeu</a></p></section>
-<section id="game" hidden><div id="top"></div><div id="view"></div>
+<input id="name" maxlength="16" placeholder="Ton pseudo"><button class="go" id="create">Créer une salle</button><input id="code" maxlength="5" placeholder="Code de la salle"><button id="join">Rejoindre</button><p><a href="/" style="color:#9fc4ff">← Retour à l’accueil</a></p></section>
+<section id="game" hidden><button type="button" id="back">← Quitter</button><div id="top"></div><div id="view"></div>
 <form id="talk"><input id="msg" maxlength="200" placeholder="Message à l’équipe"><button>Envoyer</button></form></section></main>
 <script>
 const $=id=>document.getElementById(id),esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -28,6 +28,7 @@ function enter(c){
  creating=c;dead=false;code=c?Array.from(crypto.getRandomValues(new Uint8Array(5)),n=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[n%24]).join(''):$('code').value.trim().toUpperCase();
  if(code.length!==5)return $('err').textContent='Le code contient 5 lettres.';connect();
 }
+$('back').onclick=()=>{if(!['play','vote'].includes(s?.phase)||confirm('Quitter la partie en cours ?'))location.href='/tableau'};
 $('create').onclick=()=>enter(true);$('join').onclick=()=>enter(false);$('code').value=new URLSearchParams(location.search).get('salle')||'';
 $('talk').onsubmit=e=>{e.preventDefault();send({type:'chat',text:$('msg').value});$('msg').value=''};
 const btn=(a,v,t,c='',off)=>`<button type="button" class="${c}" data-a="${a}" data-v="${esc(v)}" ${off?'disabled':''}>${t}</button>`;
